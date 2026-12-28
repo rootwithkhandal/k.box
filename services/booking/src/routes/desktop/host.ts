@@ -14,8 +14,9 @@ import { locked } from "../common.ts";
 import { isUnique, noContent, slugTaken } from "./shared.ts";
 
 export async function signUp(r: Route): Promise<Response> {
-  await rateLimit(r.env, "signup", clientIp(r.req), 5, 3600, r.now);
+  await rateLimit(r.env, "signup", clientIp(r.req), 3, 3600, r.now);
   const input = v.hostCreate(await readJson(r.req));
+  await rateLimit(r.env, "signup-email", await sha256Hex(input.email.toLowerCase()), 3, 86400, r.now);
   if (await hostBySlug(r.env.DB, input.slug)) throw slugTaken(r.env, input.slug);
   const existingEmail = await r.env.DB.prepare("SELECT 1 FROM hosts WHERE lower(email) = ?").bind(input.email.toLowerCase()).first();
   if (existingEmail) throw new HttpError(409, "email_taken", "An account with this email already exists.", "email");
@@ -94,6 +95,7 @@ export async function recoverConfirm(r: Route): Promise<Response> {
   await rateLimit(r.env, "recover-confirm", clientIp(r.req), 10, 3600, r.now);
   const body = await readJson(r.req);
   const email = v.email(body.email, "email").toLowerCase();
+  await rateLimit(r.env, "recover-confirm-email", await sha256Hex(email), 5, 3600, r.now);
   const code = typeof body.code === "string" ? body.code.trim() : "";
   const refused = invalid("code", "This code is not valid. Ask for a new one.");
   if (!/^\d{6}$/.test(code)) throw refused;

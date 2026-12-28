@@ -12,6 +12,8 @@ export interface Env {
   IP_LIMIT?: RateLimit;
   /** Reads for each client address: 120 a minute. */
   READ_LIMIT?: RateLimit;
+  /** Optional HMAC secret for server-issued upload tokens (`hbi_<id>.<hex-sig>`). */
+  UPLOAD_SIGNING_SECRET?: string;
   PUBLIC_URL: string;
 }
 
@@ -61,10 +63,26 @@ async function readBounded(body: ReadableStream<Uint8Array> | null, limit: numbe
   return out;
 }
 
+async function verifySignedToken(header: string, secret: string): Promise<string | null> {
+  const m = /^Bearer (hbi_[A-Za-z0-9_-]{16,64})\.([0-9a-f]{64})$/.exec(header);
+  if (!m) return null;
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+  const sig = new Uint8Array(m[2].match(/.{2}/g)!.map((h) => parseInt(h, 16)));
+  const ok = await crypto.subtle.verify("HMAC", key, sig, enc.encode(m[1]));
+  return ok ? m[1] : null;
+}
+
 async function upload(req: Request, env: Env): Promise<Response> {
-  const m = /^Bearer (hbi_[A-Za-z0-9_-]{43})$/.exec(req.headers.get("authorization") ?? "");
-  if (!m) return error(401, "bad_key");
-  const key = m[1];
+  const auth = req.headers.get("authorization") ?? "";
+  let key: string | null = null;
+  if (env.UPLOAD_SIGNING_SECRET) {
+    key = await verifySignedToken(auth, env.UPLOAD_SIGNING_SECRET);
+  } else {
+    const m = /^Bearer (hbi_[A-Za-z0-9_-]{43})$/.exec(auth);
+    key = m ? m[1] : null;
+  }
+  if (!key) return error(401, "bad_key");
   const keyHash = await sha256Hex(new TextEncoder().encode(key));
   if (env.KEY_LIMIT && !(await env.KEY_LIMIT.limit({ key: keyHash })).success) return error(429, "rate_limited");
   const ip = req.headers.get("cf-connecting-ip") ?? "unknown";

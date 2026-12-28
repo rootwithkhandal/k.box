@@ -14,8 +14,10 @@ use std::sync::{Mutex, OnceLock, mpsc};
 use velopack::sources::{AutoSource, GithubSource, UpdateSource};
 use velopack::{UpdateCheck, UpdateInfo, UpdateManager, VelopackApp};
 
-/// The public repo whose GitHub releases hold the packages and the `releases.linux.json` feed.
-const FEED: &str = "https://github.com/daedlock/hyperbox";
+/// Optional GitHub repo URL whose releases hold the packages and `releases.*.json` feed.
+/// Unset by default in forks so k.box never silently updates from upstream `daedlock/hyperbox`.
+/// Set `KBOX_UPDATE_REPO` at build time (or `KBOX_UPDATE_FEED` at runtime) to enable self-updates.
+const FEED: Option<&str> = option_env!("KBOX_UPDATE_REPO");
 /// Another feed (a folder or a URL), to test an update before a release.
 const FEED_OVERRIDE: &str = "KBOX_UPDATE_FEED";
 
@@ -60,7 +62,10 @@ pub fn metered() -> bool {
 pub fn startup() {
     let manager = match std::env::var(FEED_OVERRIDE) {
         Ok(feed) if !feed.is_empty() => new_manager(AutoSource::new(&feed)),
-        _ => new_manager(GithubSource::new(FEED, None, false)),
+        _ => match FEED.filter(|s| !s.is_empty()) {
+            Some(repo) => new_manager(GithubSource::new(repo, None, false)),
+            None => return,
+        },
     };
     let Some(manager) = manager else {
         return;
