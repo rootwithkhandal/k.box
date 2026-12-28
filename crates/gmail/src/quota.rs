@@ -9,11 +9,12 @@
 use kbox_net::Budget;
 use reqwest::Method;
 
-/// 80 % of 6,000 units a minute; a burst after a quiet time keeps a minute under 6,000.
+/// 80 % of 6,000 units a minute; burst covers one `FIRST_PAGE` folder open (5 + 20 * 20 = 405
+/// units) immediately after idle time while sustained requests stay under 4,800 units a minute.
 pub const BUDGET: Budget = Budget {
     rate: 80.0,
     min_rate: 20.0,
-    burst: 100.0,
+    burst: 420.0,
 };
 
 /// The cost of one request, by method, path below `users/me` and query (Google's table of

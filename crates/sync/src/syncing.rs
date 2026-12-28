@@ -129,15 +129,10 @@ impl Worker {
         } else {
             crate::SyncPhase::Changes
         }));
-        // For the progress only: a failure leaves it out.
-        let total = if full {
-            self.source.sync_total().await.unwrap_or_else(|e| {
-                log::info!("account {}: no sync total: {e}", account.0);
-                None
-            })
-        } else {
-            None
-        };
+        // For the progress only: fetched after the first page lands so the first folder view
+        // does not wait on a count round-trip.
+        let mut total = None;
+        let mut need_total = full;
         let mut restarted = false;
         let mut deferred = None;
         loop {
@@ -158,6 +153,8 @@ impl Worker {
                         .call(move |s| s.queue.begin_full_sync(account))
                         .await?;
                     (full, restarted) = (true, true);
+                    need_total = true;
+                    total = None;
                     self.set_phase(Some(crate::SyncPhase::Headers));
                     continue;
                 }
@@ -206,6 +203,13 @@ impl Worker {
                     account,
                     messages,
                     total,
+                });
+            }
+            if need_total && page.more {
+                need_total = false;
+                total = self.source.sync_total().await.unwrap_or_else(|e| {
+                    log::info!("account {}: no sync total: {e}", account.0);
+                    None
                 });
             }
             if !page.more {

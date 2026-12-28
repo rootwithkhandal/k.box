@@ -17,7 +17,7 @@ use crate::wire::{HistoryList, LabelList, Message, MessageList, Profile};
 use crate::{decode, labels};
 
 /// `messages.get` calls in flight at once. Gmail allows about 50 per second per user.
-const CONCURRENT_GETS: usize = 8;
+const CONCURRENT_GETS: usize = 16;
 /// The largest `maxResults` that `messages.list` and `history.list` take.
 const MAX_PAGE: usize = 500;
 /// Messages on the first page of a first sync. A Message without its body costs 20 quota units
@@ -75,20 +75,17 @@ pub async fn start(
     limit: usize,
 ) -> Result<Changes> {
     let label_first = anchor.is_none();
-    let history = match anchor {
-        Some(history) => history,
-        None => history_start(api).await?,
+    let after = days.map(window_edge);
+    let (history, labels) = match anchor {
+        Some(history) => (history, None),
+        None => {
+            // Fetch the history anchor and label list in parallel to save one round trip.
+            let (history, list) =
+                tokio::try_join!(history_start(api), api.get::<LabelList>(&["labels"], &[]))?;
+            (history, Some(list))
+        }
     };
-    discover(
-        api,
-        days,
-        days.map(window_edge),
-        history,
-        None,
-        label_first,
-        limit,
-    )
-    .await
+    discover_with_labels(api, days, after, history, None, label_first, limit, labels).await
 }
 
 pub async fn discover(
@@ -100,7 +97,34 @@ pub async fn discover(
     label_turn: bool,
     limit: usize,
 ) -> Result<Changes> {
-    let list: LabelList = api.get(&["labels"], &[]).await?;
+    discover_with_labels(
+        api,
+        days,
+        after,
+        history_id,
+        all_token,
+        label_turn,
+        limit,
+        None,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn discover_with_labels(
+    api: &Api,
+    days: Option<u32>,
+    after: Option<i64>,
+    history_id: String,
+    all_token: Option<String>,
+    label_turn: bool,
+    limit: usize,
+    prefetched: Option<LabelList>,
+) -> Result<Changes> {
+    let list: LabelList = match prefetched {
+        Some(list) => list,
+        None => api.get(&["labels"], &[]).await?,
+    };
     let mut labels: Vec<_> = list
         .labels
         .iter()

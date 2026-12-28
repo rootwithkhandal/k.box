@@ -28,11 +28,12 @@ use crate::body::fill;
 use crate::error;
 use crate::session::{CORE, Hosts, MAIL, MAX_CONCURRENT, SUBMISSION, Session};
 
-/// Requests per second: no provider names one, so this stays low.
+/// Requests per second: no provider names one, so sustained rate stays low while initial burst
+/// lets the first folder and mailbox list load without stalling.
 const BUDGET: Budget = Budget {
     rate: 5.0,
     min_rate: 0.5,
-    burst: 10.0,
+    burst: 20.0,
 };
 /// The body limit of the session.
 const SESSION_LIMIT: usize = 1 << 20;
