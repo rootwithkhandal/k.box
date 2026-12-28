@@ -26,6 +26,7 @@ mod file_url;
 pub mod fold_rule;
 pub mod graphics;
 pub mod html;
+mod image_cache;
 pub mod kbox_file;
 pub mod install;
 pub mod instance;

@@ -253,6 +253,16 @@ pub(crate) async fn remote_image(url: &str) -> Option<Vec<u8>> {
     });
     const MOST: usize = 8 * 1024 * 1024;
     let url = image_url(url)?;
+    let key = url.as_str().to_owned();
+    let cache_dir = crate::image_cache::cache_dir();
+    if let Some(dir) = cache_dir.clone() {
+        let lookup_key = key.clone();
+        if let Ok(Some(cached)) =
+            tokio::task::spawn_blocking(move || crate::image_cache::get_in(&dir, &lookup_key)).await
+        {
+            return Some(cached);
+        }
+    }
     let response = client
         .get(url)
         .send()
@@ -262,7 +272,12 @@ pub(crate) async fn remote_image(url: &str) -> Option<Vec<u8>> {
     if !response.status().is_success() {
         return None;
     }
-    crate::public_host::read_bounded(response, MOST).await
+    let bytes = crate::public_host::read_bounded(response, MOST).await?;
+    if let Some(dir) = cache_dir {
+        let store_bytes = bytes.clone();
+        tokio::task::spawn_blocking(move || crate::image_cache::put_in(&dir, &key, &store_bytes));
+    }
+    Some(bytes)
 }
 
 use crate::mail_service::account_state::body_failure;

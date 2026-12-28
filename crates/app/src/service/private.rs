@@ -15,7 +15,7 @@ use std::path::Path;
 const COMPANIONS: [&str; 3] = ["-wal", "-shm", "-journal"];
 
 /// Makes `dir` (and the folders above it) when it is not there, and makes `dir` private.
-pub(super) fn private_folder(dir: &Path) -> io::Result<()> {
+pub(crate) fn private_folder(dir: &Path) -> io::Result<()> {
     std::fs::create_dir_all(dir)?;
     restrict(dir, 0o700)
 }

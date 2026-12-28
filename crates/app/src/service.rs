@@ -53,7 +53,7 @@ mod gmail;
 mod graph_move;
 mod microsoft;
 mod opening;
-mod private;
+pub(crate) mod private;
 mod senders;
 mod sign_in;
 pub mod staged;
