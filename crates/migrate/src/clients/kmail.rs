@@ -9,7 +9,7 @@ use crate::client::{Base, Files, Location, MailClient, Profile};
 use crate::config::ini::Ini;
 use crate::found::{AccountKind, App, FoundAccount, Install, Server, SignIn};
 use crate::roots::Platform::Linux;
-use hyperbox_core::contract::model::Security;
+use kbox_core::contract::model::Security;
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -131,6 +131,9 @@ fn agent_name(
 ) -> Option<String> {
     let mut folder = config.join("akonadi");
     if let Some(instance) = instance {
+        if matches!(instance, "." | "..") || instance.contains(['/', '\\', '\0']) {
+            return None;
+        }
         folder = folder.join("instance").join(instance);
     }
     let bytes = files.read_small(&folder.join(format!("agent_config_{agent}")))?;

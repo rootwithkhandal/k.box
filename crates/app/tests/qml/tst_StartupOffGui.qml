@@ -1,5 +1,5 @@
 import QtQuick
-import Hyperbox
+import KBox
 import "../../../ui/tests/support"
 
 // Run by crates/app/tests/qml.rs. The mail store opens off the GUI thread, the demo too: the

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
-import Hyperbox
-import Hyperbox.Ui
+import KBox
+import KBox.Ui
 import "../../../ui/tests/support"
 
 // The page of the thread you leave keeps its document on the shelf. As the thread changes, the

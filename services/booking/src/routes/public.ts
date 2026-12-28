@@ -1,6 +1,6 @@
 // The public API: booking pages, embeds and the manage page. No auth; CORS is open.
 
-import { bookingById, bookingByToken, eventTypeById, eventTypeByHostSlug, eventTypeBySlug, hostById, hostBySlug, toEventType } from "../db.ts";
+import { bookingById, bookingByToken, eventTypeById, eventTypeByHostSlug, hostById, hostBySlug, toEventType } from "../db.ts";
 import type { EventTypeRow, HostRow, StoredBooking, StoredEventType } from "../db.ts";
 import type { Env } from "../env.ts";
 import { gone, json, notFound, readJson } from "../http.ts";
@@ -16,12 +16,6 @@ async function host(env: Env, slug: string | undefined): Promise<HostRow> {
   const h = await hostBySlug(env.DB, pathParam(slug, SLUG));
   if (!h) throw notFound();
   return h;
-}
-
-async function eventType(env: Env, h: HostRow, slug: string | undefined): Promise<StoredEventType> {
-  const et = await eventTypeBySlug(env.DB, h.id, pathParam(slug, SLUG));
-  if (!et) throw notFound();
-  return et;
 }
 
 /** The host and one of its event types in one round trip. */
@@ -84,12 +78,19 @@ async function changed(r: Route, h: HostRow, id: string, status = 200): Promise<
 
 export function publicRoutes(router: Router): void {
   router
-    .on("GET", "/api/public/hosts/:slug", async (r) => json(await hostAnswer(r.env, r.params.slug)))
+    .on("GET", "/api/public/hosts/:slug", async (r) => {
+      await pageLimit(r.env, "host", clientIp(r.req), r.now);
+      return json(await hostAnswer(r.env, r.params.slug));
+    })
     .on("GET", "/api/public/hosts/:slug/:eventSlug", async (r) => {
+      await pageLimit(r.env, "event", clientIp(r.req), r.now);
       const { secret: _, ...answer } = await eventAnswer(r.env, r.params.slug, r.params.eventSlug);
       return json(answer);
     })
-    .on("GET", "/api/public/single/:token", async (r) => json(await singleAnswer(r.env, r.params.token)))
+    .on("GET", "/api/public/single/:token", async (r) => {
+      await pageLimit(r.env, "single", clientIp(r.req), r.now);
+      return json(await singleAnswer(r.env, r.params.token));
+    })
 
     .on("GET", "/api/public/hosts/:slug/:eventSlug/slots", async (r) => {
       await pageLimit(r.env, "slots", clientIp(r.req), r.now);
@@ -117,7 +118,7 @@ export function publicRoutes(router: Router): void {
     .on("POST", "/api/public/bookings", async (r) => {
       await rateLimit(r.env, "book", clientIp(r.req), 20, 600, r.now);
       const body = await readJson(r.req);
-      await checkTurnstile(r.env, body.turnstileToken, clientIp(r.req));
+      await checkTurnstile(r.env, body.turnstileToken, clientIp(r.req), new URL(r.req.url).hostname);
       const input = bookingRequest(body);
       const h = await hostBySlug(r.env.DB, input.host);
       if (!h) throw notFound();
@@ -125,7 +126,10 @@ export function publicRoutes(router: Router): void {
       return changed(r, h, id, 201);
     })
 
-    .on("GET", "/api/public/bookings/:token", async (r) => json(await bookingAnswer(r.env, r.params.token, r.now)))
+    .on("GET", "/api/public/bookings/:token", async (r) => {
+      await pageLimit(r.env, "booking", clientIp(r.req), r.now);
+      return json(await bookingAnswer(r.env, r.params.token, r.now));
+    })
 
     .on("POST", "/api/public/bookings/:token/cancel", async (r) => {
       await rateLimit(r.env, "change", clientIp(r.req), 30, 600, r.now);
@@ -146,6 +150,7 @@ export function publicRoutes(router: Router): void {
     })
 
     .on("GET", "/api/public/bookings/:token/ics", async (r) => {
+      await pageLimit(r.env, "ics", clientIp(r.req), r.now);
       const { h, et, b } = await managed(r.env, r.params.token);
       return new Response(bookingIcs(r.env, h, et, b, r.now), {
         headers: { "content-type": "text/calendar; charset=utf-8", "content-disposition": 'attachment; filename="booking.ics"', "cache-control": "no-store" },

@@ -3,16 +3,16 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use hyperbox_conformance::gmail::FakeToken;
-use hyperbox_conformance::graph_mail::{FakeGraphMail, INBOX, TOKEN};
-use hyperbox_conformance::suite::{self, MailFixture};
-use hyperbox_core::contract::model::{
+use kbox_conformance::gmail::FakeToken;
+use kbox_conformance::graph_mail::{FakeGraphMail, INBOX, TOKEN};
+use kbox_conformance::suite::{self, MailFixture};
+use kbox_core::contract::model::{
     Account, CredentialRef, GrantId, MailBackend, MailSemantics, ProfileId, ServiceConfig,
     SubmitBackend,
 };
-use hyperbox_core::contract::source::{MailSource, MailSubmission, TokenSource};
-use hyperbox_core::contract::{BoxFuture, Result};
-use hyperbox_graph::{GraphMail, MailboxLimit};
+use kbox_core::contract::source::{MailSource, MailSubmission, TokenSource};
+use kbox_core::contract::{BoxFuture, Result};
+use kbox_graph::{GraphMail, MailboxLimit};
 use tokio::sync::Notify;
 
 /// The submission's token: the first request waits here for ever (a send cut before Graph
@@ -106,7 +106,7 @@ impl MailFixture for Fixture {
             mail: ServiceConfig::new(MailBackend::Graph, oauth.clone()),
             submit: ServiceConfig::new(SubmitBackend::Graph, oauth),
             semantics: MailSemantics::folders(),
-            ..hyperbox_conformance::engine::imap_account()
+            ..kbox_conformance::engine::imap_account()
         }
     }
     fn source(&self) -> Arc<dyn MailSource> {
@@ -135,8 +135,8 @@ impl MailFixture for Fixture {
     }
 }
 
-fn service_unavailable() -> hyperbox_conformance::graph_mail::Fault {
-    hyperbox_conformance::graph_mail::Fault {
+fn service_unavailable() -> kbox_conformance::graph_mail::Fault {
+    kbox_conformance::graph_mail::Fault {
         status: 503,
         retry_after: None,
         code: Some("ServiceUnavailable"),

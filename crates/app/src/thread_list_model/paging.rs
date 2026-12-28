@@ -6,11 +6,11 @@ use std::pin::Pin;
 
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{QModelIndex, QString};
-use hyperbox_core::contract::Error;
-use hyperbox_core::contract::model::{AccountId, ThreadId};
-use hyperbox_core::contract::source::SyncCursor;
-use hyperbox_core::contract::store::Page;
-use hyperbox_sync::AccountState;
+use kbox_core::contract::Error;
+use kbox_core::contract::model::{AccountId, ThreadId};
+use kbox_core::contract::source::SyncCursor;
+use kbox_core::contract::store::Page;
+use kbox_sync::AccountState;
 
 use super::rows::{Row, rows};
 use super::{PAGE, display, qobject};

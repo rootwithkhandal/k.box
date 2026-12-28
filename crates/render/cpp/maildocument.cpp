@@ -39,8 +39,8 @@
 
 namespace {
 
-// Timing of each layout and node build; on with `QT_LOGGING_RULES=hyperbox.page.debug=true`.
-Q_LOGGING_CATEGORY(lcPage, "hyperbox.page", QtWarningMsg)
+// Timing of each layout and node build; on with `QT_LOGGING_RULES=k.box.page.debug=true`.
+Q_LOGGING_CATEGORY(lcPage, "k.box.page", QtWarningMsg)
 
 // The smallest scale for a page wider than the item: a 900 px newsletter in a 384 px card shows
 // at 0.43 (owner: a wide page is never cut).
@@ -102,10 +102,13 @@ QSGClipNode* clipNode(const QRectF& rect)
 }
 
 // The one thread every page lays out in; it ends with the application.
+constexpr int kMaxDomDepth = 128;
+
 // The box of an element's content: the union of its leaves (words, spaces, images) that the
 // layout placed, so a block's box fits its text, not the width of its column.
-void leafBounds(const litehtml::element::ptr& el, QRectF& box)
+void leafBounds(const litehtml::element::ptr& el, QRectF& box, int depth = 0)
 {
+    if (!el || depth >= kMaxDomDepth) return;
     if (el->children().empty()) {
         const litehtml::position p = el->get_placement();
         if (p.width <= 0 || p.height <= 0) return;
@@ -113,23 +116,25 @@ void leafBounds(const litehtml::element::ptr& el, QRectF& box)
         box = box.isNull() ? r : box.united(r);
         return;
     }
-    for (const auto& child : el->children()) leafBounds(child, box);
+    for (const auto& child : el->children()) leafBounds(child, box, depth + 1);
 }
 
 // Every element under `el` that carries `attribute`, in document order.
-void collectMarks(const litehtml::element::ptr& el, const char* attribute, std::vector<Mark>& out)
+void collectMarks(const litehtml::element::ptr& el, const char* attribute, std::vector<Mark>& out, int depth = 0)
 {
+    if (!el || depth >= kMaxDomDepth) return;
     for (const auto& child : el->children()) {
+        if (!child) continue;
         if (const char* value = child->get_attr(attribute)) {
             QRectF box;
-            leafBounds(child, box);
+            leafBounds(child, box, depth + 1);
             if (box.isNull()) {
                 const litehtml::position p = child->get_placement();
                 box = QRectF(p.x, p.y, p.width, p.height);
             }
             if (box.width() > 0 && box.height() > 0) out.push_back({ QString::fromUtf8(value), box });
         }
-        collectMarks(child, attribute, out);
+        collectMarks(child, attribute, out, depth + 1);
     }
 }
 
@@ -518,7 +523,11 @@ int MailDocument::liveTextures() const
 void MailDocument::releaseResources()
 {
     if (m_textures.isEmpty()) return;
-    window()->scheduleRenderJob(new TextureCleanup(m_textures.values()), QQuickWindow::BeforeSynchronizingStage);
+    if (QQuickWindow* win = window()) {
+        win->scheduleRenderJob(new TextureCleanup(m_textures.values()), QQuickWindow::BeforeSynchronizingStage);
+    } else {
+        qWarning() << "MailDocument::releaseResources called without an attached window; skipping texture cleanup job";
+    }
     m_textures.clear();
 }
 
@@ -852,6 +861,7 @@ QSGNode* MailDocument::updatePaintNode(QSGNode* old, UpdatePaintNodeData*)
                 // A texture of its own, never in the atlas: an atlas texture has no mipmaps,
                 // and a mipmapped sampler then reads it as black.
                 texture = window()->createTextureFromImage(rounded(*decoded, op.radius, op.rect.size()));
+                if (!texture) break;
                 ++liveTextureCount;
                 m_textures.insert(key, texture);
             }
@@ -1033,7 +1043,7 @@ void MailDocument::releaseAll()
     }
 }
 
-extern "C" void hyperbox_render_release_memory()
+extern "C" void kbox_render_release_memory()
 {
     MailDocument::releaseAll();
 }

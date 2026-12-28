@@ -3,13 +3,13 @@
 //! point (the calendar is fully on or fully off).
 use super::*;
 use crate::service::sign_in;
-use hyperbox_auth::{MemorySecrets, Secrets};
-use hyperbox_backends::Backends;
-use hyperbox_conformance::caldav::{DavState, FakeCalDav, PASSWORD};
-use hyperbox_core::contract::BoxFuture;
-use hyperbox_core::contract::model::{Endpoint, ProfileId, Security};
-use hyperbox_core::contract::store::Store;
-use hyperbox_store::SqliteStore;
+use kbox_auth::{MemorySecrets, Secrets};
+use kbox_backends::Backends;
+use kbox_conformance::caldav::{DavState, FakeCalDav, PASSWORD};
+use kbox_core::contract::BoxFuture;
+use kbox_core::contract::model::{Endpoint, ProfileId, Security};
+use kbox_core::contract::store::Store;
+use kbox_store::SqliteStore;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -28,7 +28,7 @@ fn block_on<F: std::future::Future>(work: F) -> F::Output {
 }
 
 fn imap(address: &str, host: &str, profile: ProfileId) -> Account {
-    let mut account = hyperbox_conformance::engine::imap_account();
+    let mut account = kbox_conformance::engine::imap_account();
     account.address = address.into();
     account.profile = profile;
     account.mail.backend = MailBackend::Imap(Endpoint {
@@ -215,7 +215,7 @@ fn offline_leaves_the_calendar_off() {
     assert_eq!(saved_calendar(&service, id), None);
 }
 
-/// A provider Hyperbox does not know, whose domain answers but has no CalDAV: `NotFound`.
+/// A provider k.box does not know, whose domain answers but has no CalDAV: `NotFound`.
 /// A known provider without CalDAV (Proton) cannot connect at all.
 #[test]
 fn an_account_without_a_calendar_is_not_found() {
@@ -246,8 +246,8 @@ fn an_account_without_a_calendar_is_not_found() {
     assert!(!can_connect(&proton));
     let gmx = imap("lina@gmx.net", "imap.gmx.net", ProfileId::Generic);
     assert_eq!(
-        hyperbox_providers::of_account(&gmx).key,
-        hyperbox_providers::GMX_NET.key
+        kbox_providers::of_account(&gmx).key,
+        kbox_providers::GMX_NET.key
     );
     assert!(can_connect(&gmx));
 }

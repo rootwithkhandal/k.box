@@ -1,47 +1,47 @@
 // Windows: a release build is a GUI program, so no console window opens beside it. Its
-// standard handles still reach a parent that gave it pipes (an agent's `hyperbox mcp`). A debug
+// standard handles still reach a parent that gave it pipes (an agent's `kbox mcp`). A debug
 // build keeps its console, for the log.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QUrl};
 
-const MAIN_QML: &str = "qrc:/qt/qml/Hyperbox/qml/Main.qml";
+const MAIN_QML: &str = "qrc:/qt/qml/KBox/qml/Main.qml";
 
-/// The version this binary reports: the release's (the release build sets `HYPERBOX_VERSION`),
+/// The version this binary reports: the release's (the release build sets `KBOX_VERSION`),
 /// else the workspace manifest's placeholder. Only this file reads the variable: a new version
 /// compiles main.rs again and nothing else, so the compile cache serves every crate.
-const VERSION: &str = match option_env!("HYPERBOX_VERSION") {
+const VERSION: &str = match option_env!("KBOX_VERSION") {
     Some(version) => version,
     None => env!("CARGO_PKG_VERSION"),
 };
 
 fn main() {
     // SAFETY: no other thread exists yet.
-    unsafe { hyperbox::memory::configure_heap() };
-    hyperbox::platform::current().name_process();
-    hyperbox_core::set_version(VERSION);
-    // `hyperbox mcp --key <key>`: an agent's MCP on stdio, relayed to the running Hyperbox. It
+    unsafe { kbox::memory::configure_heap() };
+    kbox::platform::current().name_process();
+    kbox_core::set_version(VERSION);
+    // `kbox mcp --key <key>`: an agent's MCP on stdio, relayed to the running k.box. It
     // writes nothing to stdout but MCP, so it runs before the log starts.
     if std::env::args().nth(1).as_deref() == Some("mcp") {
         let args: Vec<String> = std::env::args().skip(2).collect();
-        std::process::exit(hyperbox::agents::relay(&args));
+        std::process::exit(kbox::agents::relay(&args));
     }
     // Before anything else (docs/adr/0017): an install hook exits here, and an update that the
     // last run downloaded but did not apply is applied now (the new version then starts). A
-    // package install, or a build with HYPERBOX_DISABLE_AUTOUPDATE=1, runs no Velopack code.
+    // package install, or a build with KBOX_DISABLE_AUTOUPDATE=1, runs no Velopack code.
     // It runs before the log: the log's first line asks `install::kind()`, which decides once,
     // and before this call every release was a source build that never checked for updates.
     #[cfg(feature = "updater")]
-    if !hyperbox::install::autoupdate_disabled() && !hyperbox::install::is_package() {
-        hyperbox::updater::startup();
+    if !kbox::install::autoupdate_disabled() && !kbox::install::is_package() {
+        kbox::updater::startup();
     }
     // The log (stderr and the profile's log file; RUST_LOG changes the level) and crash reports.
-    hyperbox::diagnostics::start();
-    // A check of the desktop's notifications; it never opens or wakes the running Hyperbox.
+    kbox::diagnostics::start();
+    // A check of the desktop's notifications; it never opens or wakes the running k.box.
     if std::env::args().any(|a| a == "--test-notification") {
-        std::process::exit(hyperbox::send_test_notification());
+        std::process::exit(kbox::send_test_notification());
     }
-    let platform = hyperbox::platform::current();
+    let platform = kbox::platform::current();
     // A command of this system that ends the process (the installer's `--register`).
     let args: Vec<String> = std::env::args().skip(1).collect();
     if let Some(code) = platform.before_qt(&args) {
@@ -49,22 +49,22 @@ fn main() {
     }
     // SAFETY: no other thread exists yet.
     unsafe {
-        hyperbox::configure_rendering();
-        hyperbox::platform::configure_qt(platform);
+        kbox::configure_rendering();
+        kbox::platform::configure_qt(platform);
     }
     // Real mail by default; `--demo` shows the demo Accounts (never touching real data).
     let demo = std::env::args().any(|a| a == "--demo");
     // The desktop entry's Compose action, or a `mailto:` link it opens (`%u`), without D-Bus
     // activation.
     let launch = {
-        use hyperbox_desktop::launch::Launch;
+        use kbox_desktop::launch::Launch;
         match Launch::of_links(args.iter().map(String::as_str)) {
             Launch::Open if args.iter().any(|a| a == "--compose") => Launch::Compose,
             launch => launch,
         }
     };
     // The launcher files of this install (an AppImage, or a dev profile with its dev icon).
-    platform.integrate(&hyperbox::service::data_home());
+    platform.integrate(&kbox::service::data_home());
     // DCOM starts a second server when the running one is elevated (COM cannot cross that
     // boundary). Hand the click to the running instance and end this process.
     if args.iter().any(|a| a.eq_ignore_ascii_case("-Embedding"))
@@ -73,13 +73,13 @@ fn main() {
         return;
     }
     let mode = if demo {
-        hyperbox::service::Mode::Demo
+        kbox::service::Mode::Demo
     } else {
-        hyperbox::service::Mode::real(hyperbox_core::profile::home())
+        kbox::service::Mode::real(kbox_core::profile::home())
     };
     let instance = match &mode {
-        hyperbox::service::Mode::Real { data, .. } => {
-            match hyperbox::instance::Instance::acquire(data, &launch) {
+        kbox::service::Mode::Real { data, .. } => {
+            match kbox::instance::Instance::acquire(data, &launch) {
                 Ok(Some(primary)) => Some(primary),
                 Ok(None) => return,
                 Err(error) => {
@@ -88,66 +88,66 @@ fn main() {
                 }
             }
         }
-        hyperbox::service::Mode::Demo => None,
+        kbox::service::Mode::Demo => None,
     };
     // Usage analytics (docs/adr/0026): the real profile's primary instance only.
     if instance.is_some() {
-        hyperbox::analytics::start();
+        kbox::analytics::start();
     }
-    hyperbox::service::set_mode(mode);
+    kbox::service::set_mode(mode);
     if instance.is_some() {
         platform.start_notification_activator();
     }
-    hyperbox::agents::start();
-    let qml_preview = hyperbox::qml_dev::requested();
+    kbox::agents::start();
+    let qml_preview = kbox::qml_dev::requested();
     if qml_preview {
-        hyperbox::qml_dev::enable_debugging();
+        kbox::qml_dev::enable_debugging();
     }
     // Files that Open wrote in an earlier run, before this run opens any.
-    hyperbox::attachment_files::clear_opened_files();
-    hyperbox::init();
-    hyperbox::set_desktop_identity();
+    kbox::attachment_files::clear_opened_files();
+    kbox::init();
+    kbox::set_desktop_identity();
     let mut app = QGuiApplication::new();
-    hyperbox::diagnostics::watch_hangs();
-    hyperbox::memory::start();
-    hyperbox_ui::register_fonts();
-    hyperbox::install_wheel_debug();
-    hyperbox::attachment_files::watch_input();
+    kbox::diagnostics::watch_hangs();
+    kbox::memory::start();
+    kbox_ui::register_fonts();
+    kbox::install_wheel_debug();
+    kbox::attachment_files::watch_input();
     if let Some(app) = app.as_mut() {
-        hyperbox::set_identity(app);
+        kbox::set_identity(app);
     }
     let mut engine = QQmlApplicationEngine::new();
     if let Some(mut engine) = engine.as_mut() {
-        if hyperbox::qml_dev::from_source() {
-            hyperbox::qml_dev::load_qml_from_source(engine.as_mut());
+        if kbox::qml_dev::from_source() {
+            kbox::qml_dev::load_qml_from_source(engine.as_mut());
         }
-        hyperbox::platform_qml::qobject::hyperbox_app_exit_on_failed_load(engine.as_mut());
+        kbox::platform_qml::qobject::kbox_app_exit_on_failed_load(engine.as_mut());
         engine.as_mut().load(&QUrl::from(MAIN_QML));
         #[cfg(unix)]
-        hyperbox::graphics::watch(engine.as_mut());
+        kbox::graphics::watch(engine.as_mut());
         platform.prepare_main_window(engine.as_mut());
         if let Some(primary) = &instance {
             primary.watch(engine);
             platform.watch_notification_activations();
             platform.serve_launches();
-            if launch != hyperbox_desktop::launch::Launch::Open {
-                hyperbox::instance::launch("", &launch);
+            if launch != kbox_desktop::launch::Launch::Open {
+                kbox::instance::launch("", &launch);
             }
         }
     }
-    let code = hyperbox::exec(app, engine);
+    let code = kbox::exec(app, engine);
     if let Some(primary) = &instance {
         primary.stop_accepting();
-        hyperbox::analytics::quit();
+        kbox::analytics::quit();
     }
-    hyperbox::diagnostics::ended();
+    kbox::diagnostics::ended();
     #[cfg(unix)]
-    if code == hyperbox::graphics::FAILED {
-        hyperbox::graphics::restart_in_software();
+    if code == kbox::graphics::FAILED {
+        kbox::graphics::restart_in_software();
     }
     #[cfg(feature = "updater")]
-    hyperbox::updater::apply_on_quit();
-    hyperbox::updates::after_quit();
+    kbox::updater::apply_on_quit();
+    kbox::updates::after_quit();
     platform.ended();
     std::process::exit(code);
 }

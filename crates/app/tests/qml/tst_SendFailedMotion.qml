@@ -1,10 +1,10 @@
-// env: HYPERBOX_DEMO_STATE=send-reject
+// env: KBOX_DEMO_STATE=send-reject
 // env: QSG_USE_SIMPLE_ANIMATION_DRIVER=1
 import QtCore
 import QtQuick
 import QtTest
-import Hyperbox
-import Hyperbox.Ui
+import KBox
+import KBox.Ui
 import "../../../ui/tests/support"
 
 // Run by crates/app/tests/qml.rs. A reply that the server refuses (the demo refuses every send for

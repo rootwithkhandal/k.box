@@ -1,4 +1,4 @@
-//! Hyperbox shared transport (docs/adr/0016 D1): what every backend client of one account shares.
+//! k.box shared transport (docs/adr/0016 D1): what every backend client of one account shares.
 //!
 //! - [`Http`]: the one reqwest client (rustls, same-origin redirects, timeouts) and the answer
 //!   path: a busy answer, seen by the backend's [`ResponseHook`], holds every lane of the
@@ -15,6 +15,7 @@ pub mod fake;
 mod gate;
 pub mod http;
 mod limiter;
+pub mod public_http;
 
 pub use backoff::Backoff;
 pub use gate::{Gate, Hold, Pass};

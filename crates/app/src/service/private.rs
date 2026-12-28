@@ -1,5 +1,5 @@
 //! The mail store's folder and files are the owner's only: the folder 0700, the SQLite files
-//! 0600, whatever the umask. A store from an older Hyperbox, made with the default umask, is
+//! 0600, whatever the umask. A store from an older k.box, made with the default umask, is
 //! made private at the next start.
 //!
 //! The files are made (or changed) before SQLite opens them, and not with a narrow umask around
@@ -36,21 +36,22 @@ pub(super) fn private_database(path: &Path) -> io::Result<()> {
     Ok(())
 }
 
-#[cfg(unix)]
+#[cfg(windows)]
 fn create_private(path: &Path) -> io::Result<()> {
-    use std::os::unix::fs::OpenOptionsExt;
     match std::fs::OpenOptions::new()
         .write(true)
         .create_new(true)
-        .mode(0o600)
         .open(path)
     {
         Err(e) if e.kind() == io::ErrorKind::AlreadyExists => Ok(()),
-        other => other.map(drop),
+        other => {
+            other.map(drop)?;
+            restrict(path, 0o600)
+        }
     }
 }
 
-#[cfg(not(unix))]
+#[cfg(not(any(unix, windows)))]
 fn create_private(_: &Path) -> io::Result<()> {
     Ok(())
 }
@@ -71,7 +72,118 @@ fn restrict(path: &Path, mode: u32) -> io::Result<()> {
     Ok(())
 }
 
-#[cfg(not(unix))]
+#[cfg(windows)]
+fn restrict(path: &Path, _mode: u32) -> io::Result<()> {
+    use windows_sys::Win32::Foundation::{ERROR_SUCCESS, HANDLE, LocalFree};
+    use windows_sys::Win32::Security::Authorization::{
+        ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
+        SE_FILE_OBJECT, SetNamedSecurityInfoW,
+    };
+    use windows_sys::Win32::Security::{
+        ACL, DACL_SECURITY_INFORMATION, GetSecurityDescriptorDacl, GetTokenInformation,
+        PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, TOKEN_QUERY, TOKEN_USER,
+        TokenUser,
+    };
+    use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+
+    let meta = std::fs::symlink_metadata(path)?;
+    if meta.file_type().is_symlink() {
+        return Ok(());
+    }
+
+    let mut token: HANDLE = std::ptr::null_mut();
+    // SAFETY: current process pseudo-handle and output token handle.
+    if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) } == 0 {
+        log::warn!("the mail store is not made private: token open failed");
+        return Ok(());
+    }
+    let mut needed = 0u32;
+    // SAFETY: size query on valid token handle.
+    unsafe { GetTokenInformation(token, TokenUser, std::ptr::null_mut(), 0, &mut needed) };
+    let mut buf = vec![0u8; needed as usize];
+    let ok = unsafe {
+        GetTokenInformation(
+            token,
+            TokenUser,
+            buf.as_mut_ptr().cast(),
+            needed,
+            &mut needed,
+        )
+    };
+    unsafe { windows_sys::Win32::Foundation::CloseHandle(token) };
+    if ok == 0 {
+        log::warn!("the mail store is not made private: token user query failed");
+        return Ok(());
+    }
+    // SAFETY: `buf` contains initialized `TOKEN_USER` filled by `GetTokenInformation`.
+    let sid = unsafe { (*(buf.as_ptr().cast::<TOKEN_USER>())).User.Sid };
+    let mut sid_wide: *mut u16 = std::ptr::null_mut();
+    // SAFETY: `sid` points into `buf` and remains valid for this call.
+    if unsafe { ConvertSidToStringSidW(sid, &mut sid_wide) } == 0 || sid_wide.is_null() {
+        log::warn!("the mail store is not made private: sid string conversion failed");
+        return Ok(());
+    }
+    let sid_str = unsafe {
+        let mut len = 0usize;
+        while *sid_wide.add(len) != 0 {
+            len += 1;
+        }
+        let s = String::from_utf16_lossy(std::slice::from_raw_parts(sid_wide, len));
+        LocalFree(sid_wide.cast());
+        s
+    };
+    let sddl: Vec<u16> = format!("D:P(A;OICI;FA;;;{sid_str})")
+        .encode_utf16()
+        .chain([0])
+        .collect();
+    let mut sd: PSECURITY_DESCRIPTOR = std::ptr::null_mut();
+    // SAFETY: NUL-terminated SDDL string.
+    if unsafe {
+        ConvertStringSecurityDescriptorToSecurityDescriptorW(
+            sddl.as_ptr(),
+            SDDL_REVISION_1,
+            &mut sd,
+            std::ptr::null_mut(),
+        )
+    } == 0
+    {
+        log::warn!("the mail store is not made private: SDDL parse failed");
+        return Ok(());
+    }
+    let mut present = 0i32;
+    let mut defaulted = 0i32;
+    let mut dacl: *mut ACL = std::ptr::null_mut();
+    // SAFETY: `sd` is valid from ConvertStringSecurityDescriptorToSecurityDescriptorW.
+    if unsafe { GetSecurityDescriptorDacl(sd, &mut present, &mut dacl, &mut defaulted) } != 0
+        && present != 0
+    {
+        let mut target: Vec<u16> = path
+            .as_os_str()
+            .to_string_lossy()
+            .encode_utf16()
+            .chain([0])
+            .collect();
+        let status = unsafe {
+            SetNamedSecurityInfoW(
+                target.as_mut_ptr(),
+                SE_FILE_OBJECT,
+                DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                dacl,
+                std::ptr::null_mut(),
+            )
+        };
+        if status != ERROR_SUCCESS {
+            log::warn!("the mail store is not made private: error {status}");
+        }
+    }
+    // SAFETY: `sd` allocated by ConvertStringSecurityDescriptorToSecurityDescriptorW.
+    unsafe { LocalFree(sd.cast()) };
+    Ok(())
+}
+
+#[cfg(not(any(unix, windows)))]
 fn restrict(_: &Path, _: u32) -> io::Result<()> {
     Ok(())
 }
@@ -89,7 +201,7 @@ mod tests {
 
     fn scratch(name: &str) -> PathBuf {
         let dir =
-            std::env::temp_dir().join(format!("hyperbox-private-{name}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("kbox-private-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         dir
     }

@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
-import Hyperbox.Ui
-import Hyperbox.Render
+import KBox.Ui
+import KBox.Render
 import "../../../ui/tests/support"
 
 // MailDocument's marks (the signature window's click-to-edit): the elements that carry the mark

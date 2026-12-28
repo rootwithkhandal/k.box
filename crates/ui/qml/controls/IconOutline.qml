@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
-import Hyperbox.Ui
+import KBox.Ui
 
 // The outline that Icon draws once it shows. `parent.parent` is the Icon.
 Shape {

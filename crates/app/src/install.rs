@@ -1,12 +1,12 @@
-//! How this copy of Hyperbox was installed, and so how it is updated. The first rule that
+//! How this copy of k.box was installed, and so how it is updated. The first rule that
 //! matches wins:
 //!
-//! 1. `HYPERBOX_UPDATE_EXPLANATION` set at build time: a package; About shows that text.
-//! 2. `/opt/hyperbox/package.json` while the running program is inside `/opt/hyperbox/`: a
+//! 1. `KBOX_UPDATE_EXPLANATION` set at build time: a package; About shows that text.
+//! 2. `/opt/kbox/package.json` while the running program is inside `/opt/kbox/`: a
 //!    package; About shows the marker's update command.
 //! 3. Velopack's install context (a release that `vpk pack` made: the AppImage, the macOS app
 //!    bundle), and the updater compiled in and not turned off with
-//!    `HYPERBOX_DISABLE_AUTOUPDATE=1`: a release that updates itself.
+//!    `KBOX_DISABLE_AUTOUPDATE=1`: a release that updates itself.
 //! 4. Anything else: a source build, with no checks.
 //!
 //! A package never downloads or replaces itself; it may check the release feed to say that a
@@ -18,12 +18,12 @@ use std::sync::OnceLock;
 use serde::Deserialize;
 
 /// A packager's text for About, set when the package is built (as Zed's `ZED_UPDATE_EXPLANATION`).
-pub const UPDATE_EXPLANATION: Option<&str> = option_env!("HYPERBOX_UPDATE_EXPLANATION");
-/// `HYPERBOX_DISABLE_AUTOUPDATE=1` at build time: no Velopack code runs, as the feature off (as
+pub const UPDATE_EXPLANATION: Option<&str> = option_env!("KBOX_UPDATE_EXPLANATION");
+/// `KBOX_DISABLE_AUTOUPDATE=1` at build time: no Velopack code runs, as the feature off (as
 /// Telegram's `TDESKTOP_DISABLE_AUTOUPDATE`), for packagers who build with default features.
-const DISABLE_AUTOUPDATE: Option<&str> = option_env!("HYPERBOX_DISABLE_AUTOUPDATE");
-/// Where a package (the AUR `hyperbox-bin`) installs Hyperbox and its marker.
-pub const PACKAGE_DIR: &str = "/opt/hyperbox";
+const DISABLE_AUTOUPDATE: Option<&str> = option_env!("KBOX_DISABLE_AUTOUPDATE");
+/// Where a package (the AUR `kbox-bin`) installs k.box and its marker.
+pub const PACKAGE_DIR: &str = "/opt/kbox";
 const MARKER: &str = "package.json";
 
 #[derive(Clone, Debug, PartialEq)]
@@ -31,7 +31,7 @@ pub enum Kind {
     /// The release updates itself through Velopack (the AppImage, the macOS app bundle). The
     /// platform names it for the person (`Platform::install_label`).
     SelfUpdating,
-    /// A package manager updates Hyperbox.
+    /// A package manager updates k.box.
     Package(Package),
     /// A source build: no checks.
     Source,
@@ -42,7 +42,7 @@ pub enum Kind {
 pub struct Package {
     /// The packager's build-time text; it replaces the command.
     pub explanation: Option<String>,
-    /// The exact command that updates Hyperbox (`yay -Syu hyperbox-bin`).
+    /// The exact command that updates KBox (`yay -Syu kbox-bin`).
     pub command: Option<String>,
     /// The Version row's tag ("AUR"); "distribution package" when the marker says nothing.
     pub label: String,
@@ -52,7 +52,7 @@ pub struct Package {
     pub version: Option<String>,
 }
 
-/// `/opt/hyperbox/package.json`, written by the package. Every field may be missing.
+/// `/opt/kbox/package.json`, written by the package. Every field may be missing.
 #[derive(Deserialize, Default)]
 struct Marker {
     #[serde(default)]
@@ -220,7 +220,7 @@ pub fn note_lines(markdown: &str, max: usize) -> Vec<String> {
 mod tests {
     use super::*;
 
-    const AUR: &str = r#"{"manager":"pacman","label":"AUR","source":"the AUR","update":"yay -Syu hyperbox-bin","version":"0.1.0"}"#;
+    const AUR: &str = r#"{"manager":"pacman","label":"AUR","source":"the AUR","update":"yay -Syu kbox-bin","version":"0.1.0"}"#;
 
     fn facts<'a>(
         explanation: Option<&'a str>,
@@ -255,7 +255,7 @@ mod tests {
         let Kind::Package(p) = decide(&facts(None, Some(AUR), true)) else {
             panic!("not a package")
         };
-        assert_eq!(p.command.as_deref(), Some("yay -Syu hyperbox-bin"));
+        assert_eq!(p.command.as_deref(), Some("yay -Syu kbox-bin"));
         assert_eq!(p.label, "AUR");
         assert_eq!(p.source.as_deref(), Some("the AUR"));
         assert_eq!(p.version.as_deref(), Some("0.1.0"));
@@ -273,7 +273,7 @@ mod tests {
     #[test]
     fn an_appimage_and_a_source_build() {
         // An AppImage on a computer that also has the package: `read_marker` gives no text
-        // because the program is not in /opt/hyperbox, so the AppImage stays an AppImage.
+        // because the program is not in /opt/kbox, so the AppImage stays an AppImage.
         assert_eq!(decide(&facts(None, None, true)), Kind::SelfUpdating);
         assert_eq!(decide(&facts(None, None, false)), Kind::Source);
     }
@@ -281,15 +281,15 @@ mod tests {
     #[test]
     fn the_marker_counts_only_for_a_program_in_the_package_folder() {
         let root = tempfile::tempdir().unwrap();
-        let package = root.path().join("opt/hyperbox");
+        let package = root.path().join("opt/kbox");
         std::fs::create_dir_all(&package).unwrap();
         std::fs::write(package.join(MARKER), AUR).unwrap();
         assert_eq!(
-            marker_for(&package.join("hyperbox"), &package).as_deref(),
+            marker_for(&package.join("kbox"), &package).as_deref(),
             Some(AUR)
         );
         // An AppImage elsewhere on the same computer: no marker, so it stays an AppImage.
-        let appimage = root.path().join("home/Applications/Hyperbox.AppImage");
+        let appimage = root.path().join("home/Applications/KBox.AppImage");
         let marker = marker_for(&appimage, &package);
         assert_eq!(marker, None);
         assert_eq!(
@@ -297,11 +297,11 @@ mod tests {
             Kind::SelfUpdating
         );
         // A folder whose name only starts with the package folder's name is not inside it.
-        let sibling = root.path().join("opt/hyperbox-old/hyperbox");
+        let sibling = root.path().join("opt/kbox-old/kbox");
         assert_eq!(marker_for(&sibling, &package), None);
         // In the folder, but the package wrote no marker.
         std::fs::remove_file(package.join(MARKER)).unwrap();
-        assert_eq!(marker_for(&package.join("hyperbox"), &package), None);
+        assert_eq!(marker_for(&package.join("kbox"), &package), None);
     }
 
     #[test]

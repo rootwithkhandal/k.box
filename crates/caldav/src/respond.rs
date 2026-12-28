@@ -15,12 +15,12 @@
 //! PARTSTAT; for one that does not, the engine sends it by mail. `notify` has no CalDAV form:
 //! the server tells the organizer of each answer it stores.
 //!
-//! [`CalendarSource::respond`]: hyperbox_core::contract::calendar::CalendarSource::respond
+//! [`CalendarSource::respond`]: kbox_core::contract::calendar::CalendarSource::respond
 
-use hyperbox_core::contract::calendar::{Change, ItemKey, Rsvp, Scope, WriteResult};
-use hyperbox_core::contract::{Error, Result};
-use hyperbox_ical::scope::{Action, ObjectEdit};
-use hyperbox_ical::{Event, PartStat};
+use kbox_core::contract::calendar::{Change, ItemKey, Rsvp, Scope, WriteResult};
+use kbox_core::contract::{Error, Result};
+use kbox_ical::scope::{Action, ObjectEdit};
+use kbox_ical::{Event, PartStat};
 
 use crate::change::collection;
 use crate::{CalDav, Put, Written};
@@ -53,7 +53,7 @@ impl CalDav {
             }
         }
         Err(Error::Server {
-            message: "The calendar server changed this event while Hyperbox answered. Hyperbox tries again.".into(),
+            message: "The calendar server changed this event while k.box answered. k.box tries again.".into(),
             retry_after: None,
         })
     }
@@ -72,8 +72,8 @@ pub(crate) fn answered(
         .iana_name()
         .unwrap_or("UTC")
         .to_owned();
-    let unreadable = || Error::Rejected("Hyperbox cannot read this invitation.".into());
-    let parsed = hyperbox_ical::parse(ics.as_bytes(), &floating).map_err(|_| unreadable())?;
+    let unreadable = || Error::Rejected("k.box cannot read this invitation.".into());
+    let parsed = kbox_ical::parse(ics.as_bytes(), &floating).map_err(|_| unreadable())?;
     let object = (parsed.objects.into_iter())
         .find(|o| o.uid == key.uid)
         .ok_or_else(gone)?;
@@ -111,7 +111,7 @@ pub(crate) fn answered(
     if done {
         return Ok(None);
     }
-    let outcome = hyperbox_ical::scope::apply(
+    let outcome = kbox_ical::scope::apply(
         &object,
         &Action {
             occurrence: key.recurrence_id.clone(),
@@ -160,7 +160,7 @@ END:VCALENDAR\r\n";
     }
 
     fn partstat(text: &str, email: &str, rid: Option<&str>) -> Option<PartStat> {
-        let parsed = hyperbox_ical::parse(text.as_bytes(), "UTC").unwrap();
+        let parsed = kbox_ical::parse(text.as_bytes(), "UTC").unwrap();
         let object = &parsed.objects[0];
         let event = match rid {
             None => object.master.as_ref(),

@@ -1,7 +1,7 @@
-// env: HYPERBOX_DEMO_CONFLICT=deleted
+// env: KBOX_DEMO_CONFLICT=deleted
 import QtQuick
 import QtTest
-import Hyperbox
+import KBox
 import "../../../ui/tests/support"
 
 // The server deleted an event that the person changed. "Keep mine" asks first, as an

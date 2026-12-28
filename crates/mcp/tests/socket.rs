@@ -1,13 +1,14 @@
 //! The agent socket end to end: the hello line, MCP through rmcp, and the cut-offs.
+#![cfg(unix)]
 
 use std::sync::Arc;
 use std::time::Duration;
 
-use hyperbox_core::contract::model::AccountId;
-use hyperbox_mcp::access::{Access, Column};
-use hyperbox_mcp::agents::{Agents, Kind};
-use hyperbox_mcp::hub::Hub;
-use hyperbox_mcp::server;
+use kbox_core::contract::model::AccountId;
+use kbox_mcp::access::{Access, Column};
+use kbox_mcp::agents::{Agents, Kind};
+use kbox_mcp::hub::Hub;
+use kbox_mcp::server;
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::UnixStream;
@@ -79,7 +80,7 @@ async fn an_agent_connects_with_its_key_only_and_a_new_key_cuts_it_off() {
     let hub = Arc::new(Hub::new(Arc::clone(&agents), Arc::new(FakeHost::default())));
     let listener = server::bind(dir.path())
         .unwrap()
-        .expect("no other Hyperbox");
+        .expect("no other k.box");
     tokio::spawn(server::serve(Arc::clone(&hub), listener));
     let path = server::socket_path(dir.path());
     {
@@ -104,7 +105,7 @@ async fn an_agent_connects_with_its_key_only_and_a_new_key_cuts_it_off() {
         )
         .await;
     let init = client.answer(1).await.unwrap();
-    assert_eq!(init["result"]["serverInfo"]["name"], "hyperbox");
+    assert_eq!(init["result"]["serverInfo"]["name"], "kbox");
     client
         .send(json!({"jsonrpc": "2.0", "method": "notifications/initialized"}))
         .await;

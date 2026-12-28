@@ -59,10 +59,10 @@ test("one address gets 5 mails a day from one host and 20 from all other hosts",
     await send(env2, h, mail(i % 2 ? "victim@example.com" : " VICTIM@example.com"), invitee(), NOW);
   }
   assert.equal(sent2.length, RECIPIENT_CAP_OTHERS);
-  // The same cap holds for many hosts that signed up with one person's address.
+  // Host-side mail (alerts and recovery) bypasses the cross-host invitee recipient cap.
   const own = await addHost(env2, "own");
   await send(env2, own, mail("victim@example.com"), toHost, NOW);
-  assert.equal(sent2.length, RECIPIENT_CAP_OTHERS);
+  assert.equal(sent2.length, RECIPIENT_CAP_OTHERS + 1);
 });
 
 test("mail to the host's own address stops at 100 a day", async () => {
@@ -131,4 +131,17 @@ test("the job runner: a job over the cap waits for the next day and keeps its tr
   await notifyJob(env.DB, host.id, b.id, { template: "confirmation", to: "invitee" }, TOMORROW).run();
   await runJobs(env, TOMORROW);
   assert.deepEqual(sent.map((m) => m.to), ["h1@example.com", "lina@example.com"]);
+});
+
+test("host-side recovery and alerts ignore cross-host recipient cap", async () => {
+  const { env, sent } = setup();
+  const host = await addHost(env, "h1");
+  const victimHash = await addressHash(host.email);
+  for (let i = 0; i < RECIPIENT_CAP_OTHERS; i++) {
+    await env.DB.prepare("INSERT INTO mail_log (at, host_id, template, side, to_hash, result) VALUES (?, ?, 'confirmation', 'invitee', ?, 'sent')")
+      .bind(NOW - 1000, `other-${i}`, victimHash)
+      .run();
+  }
+  await send(env, host, mail(host.email), { template: "recovery", side: "host", bookingId: null, dedupe: null }, NOW);
+  assert.equal(sent.length, 1);
 });

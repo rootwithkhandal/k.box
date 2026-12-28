@@ -18,8 +18,8 @@
 
 use std::collections::BTreeMap;
 
-use hyperbox_core::contract::model::Flags;
-use hyperbox_core::contract::source::SyncCursor;
+use kbox_core::contract::model::Flags;
+use kbox_core::contract::source::SyncCursor;
 use serde::{Deserialize, Serialize};
 
 use crate::uidset::UidSet;

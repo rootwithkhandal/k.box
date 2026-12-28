@@ -1,7 +1,7 @@
 import QtQuick
 import QtCore
-import Hyperbox
-import Hyperbox.Ui
+import KBox
+import KBox.Ui
 import "../../../ui/tests/support"
 
 // Run by crates/app/tests/qml.rs. UsageSettings reads every setting from the settings file: the

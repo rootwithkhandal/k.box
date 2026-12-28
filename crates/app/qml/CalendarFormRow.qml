@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Hyperbox.Ui
+import KBox.Ui
 
 // All values, including continuation rows without an icon, share this text column.
 Item {

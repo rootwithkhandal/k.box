@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Templates as T
-import Hyperbox.Ui
+import KBox.Ui
 
 // Replaces the reader toolbar while threads are checked: the count, the bulk actions with their
 // keys in tooltips, and Clear selection. SelectionBar { count: 3 }

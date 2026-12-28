@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtTest
-import Hyperbox.Ui
+import KBox.Ui
 import "support"
 
 // The composer's rich text editor with real keys and clicks: marks on a selection and on the

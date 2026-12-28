@@ -49,4 +49,4 @@ the series is unchanged, so both models work; the count says which one Google us
    ```
 
 3. Look at `owner.json` before you commit it, then run
-   `cargo test -p hyperbox-conformance --test google_parity`.
+   `cargo test -p kbox-conformance --test google_parity`.

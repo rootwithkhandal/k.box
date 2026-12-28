@@ -197,10 +197,10 @@ use std::time::{Duration, Instant};
 
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{QByteArray, QString, QUrl};
-use hyperbox_core::contract::Error;
-use hyperbox_core::contract::model::{AccountId, MessageBody, MessageId, ThreadId};
-use hyperbox_core::debug_fetch;
-use hyperbox_sync::Event;
+use kbox_core::contract::Error;
+use kbox_core::contract::model::{AccountId, MessageBody, MessageId, ThreadId};
+use kbox_core::debug_fetch;
+use kbox_sync::Event;
 use serde_json::json;
 use tokio::sync::broadcast::error::{RecvError, TryRecvError};
 
@@ -247,7 +247,7 @@ pub(crate) async fn remote_image(url: &str) -> Option<Vec<u8>> {
             .build()
             .expect("the image client builds with its defaults")
     });
-    const MOST: u64 = 8 * 1024 * 1024;
+    const MOST: usize = 8 * 1024 * 1024;
     let url = image_url(url)?;
     let response = client
         .get(url)
@@ -255,11 +255,10 @@ pub(crate) async fn remote_image(url: &str) -> Option<Vec<u8>> {
         .await
         .map_err(|e| log::debug!("an image did not load: {}", e.without_url()))
         .ok()?;
-    if !response.status().is_success() || response.content_length().is_some_and(|n| n > MOST) {
+    if !response.status().is_success() {
         return None;
     }
-    let bytes = response.bytes().await.ok()?;
-    (bytes.len() as u64 <= MOST).then(|| bytes.to_vec())
+    crate::public_host::read_bounded(response, MOST).await
 }
 
 use crate::mail_service::account_state::body_failure;
@@ -269,7 +268,7 @@ use crate::{html, view};
 
 /// Threads read ahead and kept, at most this many.
 const READ_AHEAD: usize = 8;
-/// How long the open thread's read may take before the reader says Hyperbox is busy (R8).
+/// How long the open thread's read may take before the reader says k.box is busy (R8).
 const READ_PATIENCE: Duration = Duration::from_secs(10);
 const SNAPSHOT_BYTES: usize = 32 * 1024 * 1024;
 /// How long `hold` keeps a new read of the shown thread at most: no send motion lasts longer, and

@@ -6,10 +6,10 @@ use std::borrow::Cow;
 use std::fmt;
 use std::sync::Arc;
 
-pub use hyperbox_core::contract::source::PasswordSource;
-use hyperbox_core::contract::source::TokenSource;
-use hyperbox_core::contract::{Error, Result};
-use hyperbox_net::{Answer, Budget, ErrorStatusHook, Gate, Http, Lane, Limiter};
+pub use kbox_core::contract::source::PasswordSource;
+use kbox_core::contract::source::TokenSource;
+use kbox_core::contract::{Error, Result};
+use kbox_net::{Answer, Budget, ErrorStatusHook, Gate, Http, Lane, Limiter};
 use reqwest::header::{CONTENT_TYPE, HeaderMap, HeaderValue, IF_MATCH, IF_NONE_MATCH, LOCATION};
 use reqwest::{Method, StatusCode, Url};
 

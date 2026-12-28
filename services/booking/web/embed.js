@@ -1,5 +1,5 @@
 (() => {
-  if (window.Hyperbox) return;
+  if (window.KBox) return;
 
   const frames = new Map();
   let seq = 0;
@@ -38,7 +38,7 @@
 
   window.addEventListener("message", (e) => {
     const d = e.data;
-    if (!d || d.type !== "hyperbox:resize" || typeof d.height !== "number") return;
+    if (!d || d.type !== "k.box:resize" || typeof d.height !== "number") return;
     for (const entry of frames.values()) {
       if (entry.iframe.contentWindow === e.source && e.origin === entry.origin) {
         entry.iframe.style.height = `${Math.max(320, Math.ceil(d.height))}px`;
@@ -60,7 +60,7 @@
     const iframe = document.createElement("iframe");
     iframe.className = "hb-frame";
     iframe.src = u.href;
-    iframe.title = opts.title || "Hyperbox Booking";
+    iframe.title = opts.title || "k.box Booking";
     iframe.loading = "lazy";
     iframe.style.height = `${opts.minHeight || 620}px`;
     container.innerHTML = "";
@@ -93,7 +93,7 @@
     overlay.className = "hb-overlay";
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
-    overlay.setAttribute("aria-label", opts.title || "Hyperbox Booking");
+    overlay.setAttribute("aria-label", opts.title || "k.box Booking");
     overlay.addEventListener("click", (e) => {
       if (e.target === overlay) close();
     });
@@ -111,7 +111,7 @@
     const iframe = document.createElement("iframe");
     iframe.className = "hb-frame";
     iframe.src = u.href;
-    iframe.title = opts.title || "Hyperbox Booking";
+    iframe.title = opts.title || "k.box Booking";
 
     box.append(closeBtn, iframe);
     overlay.appendChild(box);
@@ -134,37 +134,37 @@
   }
 
   function init() {
-    document.querySelectorAll("[data-hyperbox-inline]").forEach((el) => {
+    document.querySelectorAll("[data-kbox-inline]").forEach((el) => {
       if (el.dataset.hbInit) return;
       el.dataset.hbInit = "1";
-      inline(el, el.getAttribute("data-hyperbox-inline"), {
-        hideDetails: el.getAttribute("data-hyperbox-hide-details") === "1",
+      inline(el, el.getAttribute("data-kbox-inline"), {
+        hideDetails: el.getAttribute("data-kbox-hide-details") === "1",
       });
     });
 
-    document.querySelectorAll("[data-hyperbox-popup]").forEach((el) => {
+    document.querySelectorAll("[data-kbox-popup]").forEach((el) => {
       if (el.dataset.hbInit) return;
       el.dataset.hbInit = "1";
       el.addEventListener("click", (e) => {
         e.preventDefault();
-        open(el.getAttribute("data-hyperbox-popup") || el.getAttribute("href"), {
-          hideDetails: el.getAttribute("data-hyperbox-hide-details") === "1",
+        open(el.getAttribute("data-kbox-popup") || el.getAttribute("href"), {
+          hideDetails: el.getAttribute("data-kbox-hide-details") === "1",
         });
       });
     });
 
-    const script = document.currentScript || document.querySelector("script[data-hyperbox-badge]");
-    if (script && script.getAttribute("data-hyperbox-badge") && !script.dataset.hbInit) {
+    const script = document.currentScript || document.querySelector("script[data-kbox-badge]");
+    if (script && script.getAttribute("data-kbox-badge") && !script.dataset.hbInit) {
       script.dataset.hbInit = "1";
       badge({
-        url: script.getAttribute("data-hyperbox-badge"),
-        text: script.getAttribute("data-hyperbox-text") || "Book a time",
-        hideDetails: script.getAttribute("data-hyperbox-hide-details") === "1",
+        url: script.getAttribute("data-kbox-badge"),
+        text: script.getAttribute("data-kbox-text") || "Book a time",
+        hideDetails: script.getAttribute("data-kbox-hide-details") === "1",
       });
     }
   }
 
-  window.Hyperbox = { inline, badge, open, close, init };
+  window.KBox = { inline, badge, open, close, init };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);

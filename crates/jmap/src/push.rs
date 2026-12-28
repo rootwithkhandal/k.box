@@ -15,9 +15,9 @@
 
 use std::time::Duration;
 
-use hyperbox_core::contract::source::CALENDAR_PUSH;
-use hyperbox_core::contract::{Error, Result};
-use hyperbox_net::Lane;
+use kbox_core::contract::source::CALENDAR_PUSH;
+use kbox_core::contract::{Error, Result};
+use kbox_net::Lane;
 use serde_json::Value;
 
 use crate::api::Api;

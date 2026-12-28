@@ -1,4 +1,4 @@
-/* Hyperbox Booking: public pages. Colors are Hyperbox tokens (OKLCH). Dark first; light follows the system. */
+/* k.box Booking: public pages. Colors are k.box tokens (OKLCH). Dark first; light follows the system. */
 :root {
   color-scheme: dark;
   --canvas: oklch(0.1810 0.0064 285);

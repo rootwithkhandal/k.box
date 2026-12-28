@@ -3,7 +3,7 @@ use std::collections::VecDeque;
 use std::path::Path;
 use std::sync::Mutex;
 
-use hyperbox_crash::Kind;
+use kbox_crash::Kind;
 use serde_json::{Map, Value, json};
 use tokio::task::LocalSet;
 
@@ -53,7 +53,7 @@ impl Fake {
 }
 
 impl Transport for Fake {
-    fn send(&self, json: Vec<u8>) -> hyperbox_core::contract::BoxFuture<'_, Sent> {
+    fn send(&self, json: Vec<u8>) -> kbox_core::contract::BoxFuture<'_, Sent> {
         let answer = self
             .answers
             .lock()
@@ -117,6 +117,14 @@ where
     F: FnOnce(UnboundedSender<Command>, Fake, PathBuf) -> Fut,
     Fut: std::future::Future<Output = ()>,
 {
+    if !State::file(dir).exists() {
+        State {
+            enabled: true,
+            ..State::default()
+        }
+        .save(dir)
+        .unwrap();
+    }
     let (tx, rx) = unbounded_channel();
     let flag = Arc::new(AtomicBool::new(true));
     let local = LocalSet::new();
@@ -694,12 +702,12 @@ async fn each_event_carries_its_runs_id_and_the_next_start_has_a_new_one() {
 }
 
 #[test]
-fn a_cut_or_broken_state_file_starts_again_with_the_switch_on() {
+fn a_cut_or_broken_state_file_starts_again_with_the_switch_off() {
     let dir = dir();
     std::fs::write(State::file(&dir), b"{\"enabled\":fal").unwrap();
-    assert!(State::load(&dir).enabled);
+    assert!(!State::load(&dir).enabled);
     std::fs::write(State::file(&dir), b"{}").unwrap();
-    assert!(State::load(&dir).enabled);
+    assert!(!State::load(&dir).enabled);
 }
 
 #[test]
@@ -743,7 +751,7 @@ fn checked_texts_take_only_safe_values() {
         assert!(SourcePlace::of(bad, 1).is_none(), "{bad:?}");
     }
     assert_eq!(
-        QmlFile::of("qrc:/qt/qml/Hyperbox/qml/ListPane.qml")
+        QmlFile::of("qrc:/qt/qml/KBox/qml/ListPane.qml")
             .unwrap()
             .as_str(),
         "ListPane.qml"
@@ -1028,15 +1036,22 @@ fn allowed(rule: &Value, value: &Value) -> bool {
 
 /// A stack of this test's thread, as a crash report would hold it.
 fn sample_stack(kind: Kind) -> StackReport {
-    hyperbox_crash::crumb("app.mail.thread.opened");
-    let mut stack = hyperbox_crash::capture(
+    kbox_crash::crumb("app.mail.thread.opened");
+    let mut stack = kbox_crash::capture(
         kind,
         true,
         Some("called `Option::unwrap()` on a `None` value"),
         0,
     );
     if kind == Kind::Signal {
-        stack.signal = Some(11);
+        #[cfg(windows)]
+        {
+            stack.signal = Some(0xC000_0005u32 as i32);
+        }
+        #[cfg(not(windows))]
+        {
+            stack.signal = Some(11);
+        }
     }
     StackReport::new(stack)
 }
@@ -1074,10 +1089,13 @@ fn stack_allowed(value: &Value) -> bool {
 
 #[test]
 fn a_stack_goes_with_its_modules_and_events_and_no_paths() {
-    hyperbox_crash::crumb("app.calendar.opened");
+    kbox_crash::crumb("app.calendar.opened");
     let report = sample_stack(Kind::Signal);
     let json = report.json();
     assert_eq!(json["kind"], "signal");
+    #[cfg(windows)]
+    assert_eq!(json["signal"], "EXCEPTION_ACCESS_VIOLATION");
+    #[cfg(not(windows))]
     assert_eq!(json["signal"], "SIGSEGV");
     assert_eq!(json["thread"], "gui");
     assert_eq!(

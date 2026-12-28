@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
-import Hyperbox
-import Hyperbox.Ui
+import KBox
+import KBox.Ui
 import "../../../ui/tests/support"
 
 // A page prepared for the thread likely next can still be laying out when the thread opens (a long

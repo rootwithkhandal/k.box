@@ -4,8 +4,8 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use hyperbox_core::contract::store::Store;
-use hyperbox_core::contract::{Error, Result};
+use kbox_core::contract::store::Store;
+use kbox_core::contract::{Error, Result};
 use tokio::sync::RwLock;
 
 use crate::queue::Queue;

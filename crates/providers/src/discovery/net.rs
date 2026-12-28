@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use hickory_resolver::TokioResolver;
 use hickory_resolver::proto::rr::{RData, RecordType};
-use hyperbox_net::{Budget, ErrorStatusHook, Http, Limiter};
+use kbox_net::{Budget, ErrorStatusHook, Http, Limiter};
 use std::time::Duration;
 
 use reqwest::header::{HeaderMap, LOCATION, WWW_AUTHENTICATE};
@@ -52,7 +52,7 @@ pub struct Srv {
     pub target: String,
 }
 
-/// The real network: the system resolver, `hyperbox-net`'s client (rustls, `https` only,
+/// The real network: the system resolver, `kbox-net`'s client (rustls, `https` only,
 /// same-origin redirects, no URL in error text) and TCP.
 pub struct SystemNet {
     resolver: TokioResolver,
@@ -71,6 +71,7 @@ impl SystemNet {
             probe: reqwest::Client::builder()
                 .use_rustls_tls()
                 .https_only(true)
+                .dns_resolver(Arc::new(kbox_net::public_http::PublicResolver))
                 .redirect(reqwest::redirect::Policy::none())
                 .timeout(Duration::from_secs(5))
                 .build()
@@ -188,7 +189,7 @@ impl Net for SystemNet {
         Box::pin(async move {
             let mut url = Url::parse(url).ok()?;
             for _ in 0..JMAP_HOPS {
-                if url.scheme() != "https" || !url.username().is_empty() {
+                if !kbox_net::public_http::allowed_hop(&url) {
                     return None;
                 }
                 let mut answer = self.probe.get(url.clone()).send().await.ok()?;

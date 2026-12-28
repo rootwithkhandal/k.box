@@ -1,6 +1,6 @@
 [package]
-name = "hyperbox-net"
-description = "Hyperbox shared transport: the per-account HTTP client, request limiter, back-off and gate. No Qt."
+name = "kbox-net"
+description = "k.box shared transport: the per-account HTTP client, request limiter, back-off and gate. No Qt."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,9 +12,10 @@ fake = []
 
 [dependencies]
 fastrand = "2"
-hyperbox-core.workspace = true
+kbox-core.workspace = true
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
-tokio = { version = "1", features = ["sync", "time"] }
+tokio = { version = "1", features = ["net", "sync", "time"] }
+url = "2"
 
 [dev-dependencies]
 futures-util = { version = "0.3", default-features = false, features = ["std"] }

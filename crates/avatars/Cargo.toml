@@ -1,5 +1,5 @@
 [package]
-name = "hyperbox-avatars"
+name = "kbox-avatars"
 description = "Resolve sender photos from local contacts and optional external providers."
 version.workspace = true
 edition.workspace = true

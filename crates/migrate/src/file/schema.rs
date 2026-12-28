@@ -1,9 +1,9 @@
 //! The schema of format version 1. Every table and column is documented here, because other
-//! programs can read the file: `sqlite3 file.hyperbox .schema`.
+//! programs can read the file: `sqlite3 file.kbox .schema`.
 //!
-//! A later Hyperbox adds tables and columns without a new [`VERSION`]: a reader takes the ones
+//! A later k.box adds tables and columns without a new [`VERSION`]: a reader takes the ones
 //! it knows and ignores the rest. A change that an older reader would misread raises
-//! [`VERSION`], and an older Hyperbox then asks for an update.
+//! [`VERSION`], and an older k.box then asks for an update.
 
 /// `PRAGMA application_id`: "HyBx".
 pub const APPLICATION_ID: i32 = 0x4879_4278;
@@ -20,7 +20,7 @@ CREATE TABLE about (
     name TEXT PRIMARY KEY NOT NULL,
     value TEXT NOT NULL
 );
--- name: 'category/key' as in Hyperbox's settings file. value: JSON.
+-- name: 'category/key' as in k.box's settings file. value: JSON.
 CREATE TABLE settings (
     name TEXT PRIMARY KEY NOT NULL,
     value TEXT NOT NULL

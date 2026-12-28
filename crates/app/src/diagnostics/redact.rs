@@ -31,10 +31,15 @@ const AUTH_SCHEMES: &[&str] = &["bearer", "basic"];
 const LONG_ID: usize = 32;
 
 fn home(text: &str) -> String {
-    match std::env::var("HOME") {
-        Ok(home) if home.len() > 1 => text.replace(home.trim_end_matches('/'), "~"),
-        _ => text.to_owned(),
+    let mut out = text.to_owned();
+    for var in ["HOME", "USERPROFILE"] {
+        if let Ok(home) = std::env::var(var)
+            && home.len() > 1
+        {
+            out = out.replace(home.trim_end_matches(['/', '\\']), "~");
+        }
     }
+    out
 }
 
 /// Where a URL or a value ends.
@@ -189,9 +194,41 @@ fn is_id_part(c: char) -> bool {
     c.is_ascii_alphanumeric() || matches!(c, '+' | '=' | '_' | '-')
 }
 
+/// Redacts dot-separated JWT tokens (`header.payload.sig`).
+fn jwts(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    let bytes = text.as_bytes();
+    while i < bytes.len() {
+        if bytes[i..].starts_with(b"eyJ") {
+            let mut end = i;
+            let mut dots = 0usize;
+            while end < bytes.len()
+                && (bytes[end].is_ascii_alphanumeric()
+                    || matches!(bytes[end], b'-' | b'_' | b'.'))
+            {
+                if bytes[end] == b'.' {
+                    dots += 1;
+                }
+                end += 1;
+            }
+            if dots >= 2 && end - i >= 24 {
+                out.push_str("<token>");
+                i = end;
+                continue;
+            }
+        }
+        let ch = text[i..].chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
+}
+
 /// A run of at least [`LONG_ID`] id characters with a letter and a digit (a server's message id,
 /// a token, a UUID) becomes `<id>`. Words and paths have no such run.
 fn long_ids(text: &str) -> String {
+    let text = jwts(text);
     let mut out = String::with_capacity(text.len());
     let mut run_start = None;
     for (i, c) in text.char_indices().chain([(text.len(), ' ')]) {
@@ -289,7 +326,7 @@ mod tests {
             "token expired",
             "cannot refresh the token: invalid_grant",
             "src/service/calendar.rs:306:21",
-            "hyperbox_core_profile_settings_file_of_the_profile",
+            "kbox_core_profile_settings_file_of_the_profile",
             "@ alone, a@b, x@localhost",
             "日本語のエラー: 接続できません",
         ] {
@@ -310,8 +347,8 @@ mod tests {
         };
         if home.len() > 1 {
             assert_eq!(
-                redact(&format!("cannot write {home}/.hyperbox/logs")),
-                "cannot write ~/.hyperbox/logs"
+                redact(&format!("cannot write {home}/.kbox/logs")),
+                "cannot write ~/.kbox/logs"
             );
         }
     }

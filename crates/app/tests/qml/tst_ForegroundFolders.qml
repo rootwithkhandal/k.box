@@ -1,8 +1,8 @@
-// env: HYPERBOX_DEMO_STATE=folders
+// env: KBOX_DEMO_STATE=folders
 import QtQuick
 import QtTest
-import Hyperbox
-import Hyperbox.Ui
+import KBox
+import KBox.Ui
 import "../../../ui/tests/support"
 
 // The account request stays pending for the entire test. Only the selected

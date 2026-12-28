@@ -2,8 +2,8 @@
 # Writes the Homebrew cask or the Scoop manifest of a release into a clone of the tap or the
 # bucket, and commits it there. It does not push. The release workflow runs it and pushes
 # (docs/release.md); by hand, check the commit, then push it yourself.
-#   packaging/publish-manifest.sh homebrew <version> <clone> [SHA256SUMS]   Casks/hyperbox.rb
-#   packaging/publish-manifest.sh scoop <version> <clone> [SHA256SUMS]      bucket/hyperbox.json
+#   packaging/publish-manifest.sh homebrew <version> <clone> [SHA256SUMS]   Casks/kbox.rb
+#   packaging/publish-manifest.sh scoop <version> <clone> [SHA256SUMS]      bucket/kbox.json
 # Without a SHA256SUMS file it reads the release's.
 set -euo pipefail
 kind=${1:?homebrew or scoop}
@@ -18,12 +18,12 @@ fi
 
 case $kind in
   homebrew)
-    template=$here/homebrew/hyperbox.rb out=Casks/hyperbox.rb
-    files=("macos-arm64:Hyperbox-$version-macos-arm64.dmg" "macos-x86_64:Hyperbox-$version-macos-x86_64.dmg")
+    template=$here/homebrew/kbox.rb out=Casks/kbox.rb
+    files=("macos-arm64:KBox-$version-macos-arm64.dmg" "macos-x86_64:KBox-$version-macos-x86_64.dmg")
     ;;
   scoop)
-    template=$here/scoop/hyperbox.json out=bucket/hyperbox.json
-    files=("windows-x86_64:Hyperbox-$version-windows-x86_64-Portable.zip" "windows-arm64:Hyperbox-$version-windows-arm64-Portable.zip")
+    template=$here/scoop/kbox.json out=bucket/kbox.json
+    files=("windows-x86_64:KBox-$version-windows-x86_64-Portable.zip" "windows-arm64:KBox-$version-windows-arm64-Portable.zip")
     ;;
   *) echo "unknown kind: $kind" >&2; exit 1 ;;
 esac
@@ -47,5 +47,5 @@ if git diff --cached --quiet; then
   echo "$out is already at $version"
   exit 0
 fi
-git commit -m "hyperbox $version"
+git commit -m "k.box $version"
 echo "committed $out in $clone; check it, then push"

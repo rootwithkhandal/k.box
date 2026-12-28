@@ -107,8 +107,8 @@ export async function send(env: Env, host: HostRow, mail: Mail, o: Outgoing, now
       await log(env, host, o, toHash, "recipient_cap", now).run();
       return;
     }
-  } else if (c.host >= HOST_CAP || c.toFromOthers >= RECIPIENT_CAP_OTHERS) {
-    await log(env, host, o, toHash, c.host >= HOST_CAP ? "host_cap" : "recipient_cap", now).run();
+  } else if (c.host >= HOST_CAP) {
+    await log(env, host, o, toHash, "host_cap", now).run();
     return;
   }
 

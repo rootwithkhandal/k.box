@@ -2,11 +2,11 @@
 //! Folder chips of a thread, and plain-text bodies as blocks (`plain`). Pure functions; times and sizes are formatted in
 //! QML (`Format`), with the locale.
 
-use hyperbox_core::contract::model::{
+use kbox_core::contract::model::{
     Account, Address, Folder, FolderRole, MessageBody, MessageMeta, Timestamp,
 };
-use hyperbox_core::contract::source::DraftMirror;
-use hyperbox_sync::{OutboxId, OutboxPreview};
+use kbox_core::contract::source::DraftMirror;
+use kbox_sync::{OutboxId, OutboxPreview};
 use serde::Serialize;
 
 use crate::plain::Block;
@@ -289,7 +289,7 @@ fn local_part(email: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use hyperbox_core::contract::model::{AccountId, AttachmentInfo, Flags, FolderId, MessageId};
+    use kbox_core::contract::model::{AccountId, AttachmentInfo, Flags, FolderId, MessageId};
 
     fn account() -> Account {
         Account {

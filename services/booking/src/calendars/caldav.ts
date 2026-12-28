@@ -6,6 +6,7 @@ import { all, first, parseXml, textOf } from "./xml.ts";
 import type { XmlNode } from "./xml.ts";
 import { CalendarError, transient } from "./types.ts";
 import type { CalendarClient, CalendarInfo, EventDraft, Written } from "./types.ts";
+import { readBounded } from "../http.ts";
 import { icsStamp } from "../time.ts";
 
 export interface CaldavSecret {
@@ -72,6 +73,7 @@ export function caldavClient(secret: CaldavSecret, opts: { zone: string; self: s
         throw new CalendarError("unreachable", "The calendar server cannot be reached.");
       }
       if ([301, 302, 307, 308].includes(res.status) && res.headers.get("location")) {
+        await res.body?.cancel();
         target = resolve(res.headers.get("location") as string);
         hop++;
         continue;
@@ -99,7 +101,9 @@ export function caldavClient(secret: CaldavSecret, opts: { zone: string; self: s
       await res.body?.cancel();
       throw new CalendarError("rejected", `The calendar server answered ${res.status}.`);
     }
-    return all(parseXml(await res.text()), "response");
+    const bytes = await readBounded(res.body, 4 * 1024 * 1024);
+    if (bytes === null) throw new CalendarError("rejected", "The calendar server response was too large.");
+    return all(parseXml(new TextDecoder("utf-8").decode(bytes)), "response");
   }
 
   function propfind(url: string, depth: "0" | "1", props: string): Promise<Response> {
@@ -146,7 +150,7 @@ export function caldavClient(secret: CaldavSecret, opts: { zone: string; self: s
   async function put(href: string, draft: EventDraft): Promise<Written> {
     const body = icsCalendar(
       {
-        uid: `hyperbox-${draft.bookingId}`,
+        uid: `kbox-${draft.bookingId}`,
         sequence: draft.sequence,
         start: draft.start,
         end: draft.end,
@@ -195,7 +199,7 @@ export function caldavClient(secret: CaldavSecret, opts: { zone: string; self: s
     },
 
     async create(calendarId, draft) {
-      return put(`${asCollection(resolve(calendarId))}hyperbox-${encodeURIComponent(draft.bookingId)}.ics`, draft);
+      return put(`${asCollection(resolve(calendarId))}kbox-${encodeURIComponent(draft.bookingId)}.ics`, draft);
     },
 
     async update(_calendarId, eventId, draft) {

@@ -1,5 +1,5 @@
 import QtQuick
-import Hyperbox.Ui
+import KBox.Ui
 
 Label {
     id: stamp

@@ -1,7 +1,7 @@
-// env: HYPERBOX_DEMO_STATE=search
+// env: KBOX_DEMO_STATE=search
 import QtQuick
 import QtCore
-import Hyperbox
+import KBox
 import "../../../ui/tests/support"
 
 Item {

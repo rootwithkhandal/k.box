@@ -1,9 +1,9 @@
 import QtQuick
 import QtQuick.Layouts
-import Hyperbox
-import Hyperbox.Ui
+import KBox
+import KBox.Ui
 
-// Settings › Booking while booking is off (Hyperbox Screens, page Settings: SettingsLayout, Booking
+// Settings › Booking while booking is off (k.box Screens, page Settings: SettingsLayout, Booking
 // off): one action ("Set up booking", or "Continue setup" when a setup is saved on this computer),
 // and what the booking service keeps.
 SettingsPage {

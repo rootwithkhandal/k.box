@@ -1,11 +1,11 @@
 [workspace]
 resolver = "3"
 default-members = ["crates/app"]
-members = ["crates/avatars", "crates/core", "crates/store", "crates/tokens", "crates/desktop", "crates/ui", "crates/render", "crates/app", "crates/gmail", "crates/imap", "crates/providers", "crates/mime", "crates/auth", "crates/demo", "crates/sync", "crates/net", "crates/caldav", "crates/ical", "crates/graph", "crates/jmap", "crates/backends", "crates/conformance", "crates/booking", "crates/spell", "crates/mcp", "crates/ai", "crates/signature", "crates/analytics", "crates/crash", "crates/migrate", "crates/keymap"]
+members = ["crates/avatars", "crates/core", "crates/store", "crates/tokens", "crates/desktop", "crates/ui", "crates/render", "crates/app", "crates/gmail", "crates/imap", "crates/providers", "crates/mime", "crates/auth", "crates/demo", "crates/sync", "crates/net", "crates/caldav", "crates/ical", "crates/graph", "crates/jmap", "crates/backends", "crates/conformance", "crates/booking", "crates/spell", "crates/mcp", "crates/ai", "crates/signature", "crates/analytics", "crates/crash", "crates/migrate", "crates/keymap", "crates/intel", "crates/integrations"]
 
 [workspace.package]
 # A placeholder, on purpose: the release version is the tag, and the release build passes it as
-# HYPERBOX_VERSION, which only crates/app/src/main.rs reads. A version here would be an input of
+# KBOX_VERSION, which only crates/app/src/main.rs reads. A version here would be an input of
 # every crate, and each release would compile the whole workspace again (docs/release.md).
 version = "0.0.0-dev"
 edition = "2024"
@@ -13,13 +13,13 @@ license = "GPL-3.0-or-later"
 rust-version = "1.89"
 
 [workspace.dependencies]
-hyperbox-core = { path = "crates/core" }
-hyperbox-desktop = { path = "crates/desktop" }
-hyperbox-providers = { path = "crates/providers" }
-hyperbox-tokens = { path = "crates/tokens" }
-hyperbox-ui = { path = "crates/ui" }
-hyperbox-render = { path = "crates/render" }
-hyperbox-mcp = { path = "crates/mcp" }
+kbox-core = { path = "crates/core" }
+kbox-desktop = { path = "crates/desktop" }
+kbox-providers = { path = "crates/providers" }
+kbox-tokens = { path = "crates/tokens" }
+kbox-ui = { path = "crates/ui" }
+kbox-render = { path = "crates/render" }
+kbox-mcp = { path = "crates/mcp" }
 cxx = "1"
 cxx-qt = "0.10"
 cxx-qt-lib = { version = "0.10", features = ["qt_gui", "qt_qml"] }
@@ -44,5 +44,5 @@ opt-level = 2
 
 # The theme engine makes and audits palettes at start and on every edit in the editor: about ten
 # times slower unoptimized, which a dev build and its QML tests feel.
-[profile.dev.package.hyperbox-tokens]
+[profile.dev.package.kbox-tokens]
 opt-level = 2

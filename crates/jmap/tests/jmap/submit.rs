@@ -1,9 +1,9 @@
 //! Sending and stored copies against the fake.
 
-use hyperbox_conformance::jmap::{ACCOUNT, FakeJmap};
-use hyperbox_core::contract::Error;
-use hyperbox_core::contract::model::Flags;
-use hyperbox_core::contract::source::{MailSource, MailSubmission, SentCopy};
+use kbox_conformance::jmap::{ACCOUNT, FakeJmap};
+use kbox_core::contract::Error;
+use kbox_core::contract::model::Flags;
+use kbox_core::contract::source::{MailSource, MailSubmission, SentCopy};
 use serde_json::json;
 
 use super::{client, in_flight};

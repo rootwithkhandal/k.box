@@ -3,9 +3,9 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex as SyncMutex};
 
-use hyperbox_core::contract::model::AccountId;
-use hyperbox_core::contract::source::TokenSource;
-use hyperbox_core::contract::{BoxFuture, Error, Result};
+use kbox_core::contract::model::AccountId;
+use kbox_core::contract::source::TokenSource;
+use kbox_core::contract::{BoxFuture, Error, Result};
 use tokio::sync::Mutex;
 use zeroize::Zeroizing;
 
@@ -214,18 +214,22 @@ impl Tokens {
         }
     }
 
-    /// Best effort: the new token works in memory either way; when the save fails, the next
-    /// start uses the old one, and the issuer may still accept it.
+    /// Persists the rotated refresh token inside a detached task so cancelling the caller
+    /// cannot drop the keyring write mid-flight.
     async fn save(&self, refresh_token: &str) {
-        let Some((secrets, account, kind)) = &self.keyring else {
+        let Some((secrets, account, kind)) = self.keyring.clone() else {
             return;
         };
-        if let Err(e) = secrets.store(*account, *kind, refresh_token).await {
-            log::error!(
-                "account {}: cannot save the new refresh token: {e}",
-                account.0
-            );
-        }
+        let token = refresh_token.to_owned();
+        let _ = tokio::spawn(async move {
+            if let Err(e) = secrets.store(account, kind, &token).await {
+                log::error!(
+                    "account {}: cannot save the new refresh token: {e}",
+                    account.0
+                );
+            }
+        })
+        .await;
     }
 
     /// The cached access token of a resource, when it is not near its expiry.

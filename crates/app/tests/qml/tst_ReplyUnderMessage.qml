@@ -1,8 +1,8 @@
 // serial
 import QtQuick
 import QtTest
-import Hyperbox
-import Hyperbox.Ui
+import KBox
+import KBox.Ui
 import "../../../ui/tests/support"
 
 // Run by crates/app/tests/qml.rs. Reply on a message opens the reply box inside that

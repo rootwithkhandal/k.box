@@ -1,8 +1,8 @@
 // motion: it checks the Motion setting itself
 import QtQuick
 import QtTest
-import Hyperbox
-import Hyperbox.Ui
+import KBox
+import KBox.Ui
 import "../../../ui/tests/support"
 import "../../../ui/tests/support/reveal.js" as Scroll
 

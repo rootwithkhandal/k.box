@@ -1,18 +1,18 @@
-//! The writes that agents make (and the UI makes the same way, `hyperbox::commands`), cut off:
+//! The writes that agents make (and the UI makes the same way, `kbox::commands`), cut off:
 //! offline they wait in the queue, a crash right after them keeps both the local change and the
 //! queued job, no Message is lost, and the undo steps put every Thread back.
 
 use std::path::Path;
 use std::time::Duration;
 
-use hyperbox::commands;
-use hyperbox_core::contract::model::{AccountId, FolderRole, ThreadId};
-use hyperbox_core::contract::query::Query;
-use hyperbox_core::contract::session::Session;
-use hyperbox_core::contract::store::Page;
-use hyperbox_demo::{DemoSource, demo_accounts};
-use hyperbox_store::SqliteStore;
-use hyperbox_sync::{DEFAULT_POLL, EditorDraft, Engine};
+use kbox::commands;
+use kbox_core::contract::model::{AccountId, FolderRole, ThreadId};
+use kbox_core::contract::query::Query;
+use kbox_core::contract::session::Session;
+use kbox_core::contract::store::Page;
+use kbox_demo::{DemoSource, demo_accounts};
+use kbox_store::SqliteStore;
+use kbox_sync::{DEFAULT_POLL, EditorDraft, Engine};
 
 const UNDO: Duration = Duration::from_millis(100);
 
@@ -213,7 +213,7 @@ fn editor(revision: i64, text: &str) -> EditorDraft {
         summary: format!(
             r#"{{"id":"0b5e8c1e-6a0e-4d55-9a49-1c1b1c1b1c11","account":1,"subject":"{text}"}}"#
         ),
-        content: hyperbox_core::contract::model::Draft {
+        content: kbox_core::contract::model::Draft {
             subject: text.into(),
             text: text.into(),
             ..Default::default()

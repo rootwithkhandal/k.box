@@ -36,7 +36,7 @@ pub mod qobject {
         #[cxx_name = "setDark"]
         fn set_dark(self: Pin<&mut SignatureView>, dark: bool);
         /// The bytes of an image the page asks for (`MailDocument.imageRequested`): one on
-        /// Hyperbox's image host, or any public `https:` image of the person's own HTML.
+        /// k.box's image host, or any public `https:` image of the person's own HTML.
         #[qinvokable]
         #[cxx_name = "fetchImage"]
         fn fetch_image(self: Pin<&mut SignatureView>, url: &QUrl);
@@ -56,8 +56,8 @@ use std::sync::{Mutex, OnceLock, mpsc};
 
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{QByteArray, QString, QUrl};
-use hyperbox_core::contract::model::AccountId;
-use hyperbox_signature::Signature;
+use kbox_core::contract::model::AccountId;
+use kbox_signature::Signature;
 
 use crate::service::service;
 use crate::signature_editor::preview::{self, IconCache};
@@ -168,9 +168,9 @@ impl qobject::SignatureView {
 
     fn fetch_image(self: Pin<&mut Self>, url: &QUrl) {
         let target = url.to_string();
-        let hosted = hyperbox_signature::is_hosted_image(&target);
+        let hosted = kbox_signature::is_hosted_image(&target);
         // The sanitizer left an image from elsewhere only in the person's own HTML.
-        if !hosted && !hyperbox_signature::is_remote_image(&target) {
+        if !hosted && !kbox_signature::is_remote_image(&target) {
             return;
         }
         let url = url.clone();
@@ -218,7 +218,7 @@ impl qobject::SignatureView {
                     }),
             };
             let refs: Vec<&str> = bodies.iter().map(String::as_str).collect();
-            let found = hyperbox_signature::sent::find(&refs).is_some();
+            let found = kbox_signature::sent::find(&refs).is_some();
             let _ = qt.queue(move |mut view| {
                 if view.rust().search == search {
                     view.as_mut()
@@ -249,7 +249,7 @@ mod tests {
                 page.contains("data:image/png;base64,"),
                 "the icons are data"
             );
-            assert!(!page.contains(hyperbox_signature::IMAGE_HOST), "{page}");
+            assert!(!page.contains(kbox_signature::IMAGE_HOST), "{page}");
         }
         assert!(light.contains("color:#1f1f23") && dark.contains("color:#ececf1"));
         assert_ne!(light, dark);

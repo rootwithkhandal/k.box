@@ -7,8 +7,24 @@ use crate::client::{Files, Profile};
 use crate::config::ini::Ini;
 use crate::config::prefs::Prefs;
 use crate::found::{AccountKind, FoundAccount, Server};
-use hyperbox_core::contract::model::Security;
-use std::path::{Path, PathBuf};
+use kbox_core::contract::model::Security;
+use std::path::{Component, Path, PathBuf};
+
+fn normalize_lexical(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::Prefix(prefix) => out.push(prefix.as_os_str()),
+            Component::RootDir => out.push(Component::RootDir.as_os_str()),
+            Component::CurDir => {}
+            Component::ParentDir => {
+                out.pop();
+            }
+            Component::Normal(part) => out.push(part),
+        }
+    }
+    out
+}
 
 /// Thunderbird's `authMethod` values (`nsMsgAuthMethod`).
 const AUTH_PASSWORD_CLEAR: i64 = 3;
@@ -25,12 +41,16 @@ pub(super) fn profiles(base: &Path, files: &mut Files) -> Vec<Profile> {
         return Vec::new();
     };
     let ini = Ini::parse(&bytes);
-    let resolve = |path: &str, relative: bool| {
-        if relative {
+    let base_canon = std::fs::canonicalize(base).unwrap_or_else(|_| normalize_lexical(base));
+    let resolve = |path: &str, relative: bool| -> Option<PathBuf> {
+        let joined = if relative {
             base.join(path)
         } else {
             PathBuf::from(path)
-        }
+        };
+        let resolved =
+            std::fs::canonicalize(&joined).unwrap_or_else(|_| normalize_lexical(&joined));
+        resolved.starts_with(&base_canon).then_some(joined)
     };
     // Each install's `[Install…]` section names the profile that it opens; they win over
     // `Default=1`. Thunderbird and Betterbird share one `profiles.ini` with a section each, in
@@ -39,7 +59,7 @@ pub(super) fn profiles(base: &Path, files: &mut Files) -> Vec<Profile> {
         .groups()
         .filter(|g| g.starts_with("Install"))
         .filter_map(|g| ini.text(g, "Default"))
-        .map(|p| resolve(p, !Path::new(p).is_absolute()))
+        .filter_map(|p| resolve(p, !Path::new(p).is_absolute()))
         .collect();
     let mut list: Vec<(bool, String, PathBuf)> = Vec::new();
     for group in ini.groups().filter(|g| g.starts_with("Profile")) {
@@ -47,7 +67,9 @@ pub(super) fn profiles(base: &Path, files: &mut Files) -> Vec<Profile> {
             continue;
         };
         let relative = ini.int(group, "IsRelative").unwrap_or(1) != 0;
-        let dir = resolve(path, relative);
+        let Some(dir) = resolve(path, relative) else {
+            continue;
+        };
         let first = if installed.is_empty() {
             ini.int(group, "Default") == Some(1)
         } else {

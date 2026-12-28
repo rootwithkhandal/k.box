@@ -6,8 +6,8 @@
 
 use std::path::Path;
 
-use hyperbox_core::contract::model::Security;
-use hyperbox_migrate::{AccountKind, Check, FoundAccount, Install, Platform, Roots, SignIn, scan};
+use kbox_core::contract::model::Security;
+use kbox_migrate::{AccountKind, Check, FoundAccount, Install, Platform, Roots, SignIn, scan};
 
 fn servers(account: &FoundAccount) -> [(String, u16, Option<Security>, String); 2] {
     let AccountKind::Imap {

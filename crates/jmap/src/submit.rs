@@ -12,10 +12,10 @@
 //!   `SendUnconfirmed`: the server may have sent it. A refused submission sent nothing: its
 //!   imported copy is destroyed, and the refusal is the error.
 
-use hyperbox_core::contract::source::SentCopy;
-use hyperbox_core::contract::{Error, Result};
-use hyperbox_mime::headers;
-use hyperbox_net::Lane;
+use kbox_core::contract::source::SentCopy;
+use kbox_core::contract::{Error, Result};
+use kbox_mime::headers;
+use kbox_net::Lane;
 use serde_json::{Map, Value, json};
 
 use crate::api::{Api, Body, Call};
@@ -182,7 +182,7 @@ fn refused(refusal: Option<&Value>) -> Error {
     let kind = refusal.and_then(|r| r["type"].as_str()).unwrap_or("");
     if kind == "rateLimit" {
         return Error::Server {
-            message: "the JMAP server asked Hyperbox to wait".into(),
+            message: "the JMAP server asked k.box to wait".into(),
             retry_after: None,
         };
     }

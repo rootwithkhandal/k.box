@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Controls as Controls
-import Hyperbox.Ui
+import KBox.Ui
 
 CalendarPopover {
     id: card

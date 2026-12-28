@@ -7,21 +7,21 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
-use hyperbox_conformance::gmail::FakeToken;
-use hyperbox_conformance::graph_mail::{FakeGraphMail, NO_SEND_TOKEN, SENT, TOKEN};
-use hyperbox_conformance::store::file_store;
-use hyperbox_core::contract::model::{
+use kbox_conformance::gmail::FakeToken;
+use kbox_conformance::graph_mail::{FakeGraphMail, NO_SEND_TOKEN, SENT, TOKEN};
+use kbox_conformance::store::file_store;
+use kbox_core::contract::model::{
     Account, Address, CredentialRef, Draft, Flags, GrantId, MailBackend, MailSemantics, ProfileId,
     ServiceConfig, SubmitBackend,
 };
-use hyperbox_core::contract::session::Session;
-use hyperbox_core::contract::source::{
+use kbox_core::contract::session::Session;
+use kbox_core::contract::source::{
     Action, Applied, Change, Changes, MailCapabilities, MailSource, MailSubmission, RemoteFolder,
     SentCopy, SyncCursor,
 };
-use hyperbox_core::contract::{Blocked, BoxFuture, Error, Result};
-use hyperbox_graph::{Graph, GraphMail, MailboxLimit};
-use hyperbox_sync::Engine;
+use kbox_core::contract::{Blocked, BoxFuture, Error, Result};
+use kbox_graph::{Graph, GraphMail, MailboxLimit};
+use kbox_sync::Engine;
 
 const SEND: &str = "/v1.0/me/sendMail";
 
@@ -241,7 +241,7 @@ fn graph_account() -> Account {
         mail: ServiceConfig::new(MailBackend::Graph, oauth.clone()),
         submit: ServiceConfig::new(SubmitBackend::Graph, oauth),
         semantics: MailSemantics::folders(),
-        ..hyperbox_conformance::engine::imap_account()
+        ..kbox_conformance::engine::imap_account()
     }
 }
 

@@ -19,15 +19,15 @@ function siteverify(answer: unknown, status = 200): URLSearchParams[] {
 const refused = (e: unknown) => e instanceof HttpError && e.status === 400 && e.code === "bot_check";
 
 test("a valid token for the book action passes; the secret and the client address go to Cloudflare", async () => {
-  const sent = siteverify({ success: true, action: "book" });
-  await checkTurnstile(env(), "token-1", "203.0.113.9");
+  const sent = siteverify({ success: true, action: "book", hostname: "book.k.box" });
+  await checkTurnstile(env(), "token-1", "203.0.113.9", "book.k.box");
   assert.equal(sent[0].get("secret"), "secret");
   assert.equal(sent[0].get("response"), "token-1");
   assert.equal(sent[0].get("remoteip"), "203.0.113.9");
 });
 
-test("a missing, refused or other-action token is refused", async () => {
-  siteverify({ success: true, action: "book" });
+test("a missing, refused, wrong-action or wrong-host token is refused", async () => {
+  siteverify({ success: true, action: "book", hostname: "book.k.box" });
   for (const token of [undefined, "", 42, "x".repeat(2049)]) await assert.rejects(checkTurnstile(env(), token, "203.0.113.9"), refused);
   siteverify({ success: false, "error-codes": ["invalid-input-response"] });
   await assert.rejects(checkTurnstile(env(), "token-1", "203.0.113.9"), refused);
@@ -35,6 +35,10 @@ test("a missing, refused or other-action token is refused", async () => {
   await assert.rejects(checkTurnstile(env(), "token-1", "203.0.113.9"), refused);
   siteverify({ success: true, action: "login" });
   await assert.rejects(checkTurnstile(env(), "token-1", "203.0.113.9"), refused);
+  siteverify({ success: true, action: "book", hostname: "evil.example" });
+  await assert.rejects(checkTurnstile(env(), "token-1", "203.0.113.9", "book.k.box"), refused);
+  siteverify({ success: true, action: "book" });
+  await assert.rejects(checkTurnstile(env(), "token-1", "203.0.113.9", "book.k.box"), refused);
 });
 
 test("dev and a missing site key turn the check off; a site key without its secret fails loudly", async () => {

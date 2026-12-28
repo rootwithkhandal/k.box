@@ -4,30 +4,30 @@
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
-use hyperbox_conformance::engine::*;
-use hyperbox_conformance::mail::*;
-use hyperbox_core::contract::model::{
+use kbox_conformance::engine::*;
+use kbox_conformance::mail::*;
+use kbox_core::contract::model::{
     AccountId, CredentialRef, FolderRole, GrantId, MailBackend, ProfileId, SubmitBackend,
 };
-use hyperbox_core::contract::session::Session;
-use hyperbox_core::contract::source::{Change, RemoteFolder, RemoteSummary};
-use hyperbox_core::contract::{BoxFuture, Error, Result};
-use hyperbox_store::SqliteStore;
-use hyperbox_sync::{
+use kbox_core::contract::session::Session;
+use kbox_core::contract::source::{Change, RemoteFolder, RemoteSummary};
+use kbox_core::contract::{BoxFuture, Error, Result};
+use kbox_store::SqliteStore;
+use kbox_sync::{
     DEFAULT_POLL, DEFAULT_UNDO_WINDOW, Engine, KeyListing, KeyPage, MessageKey, Switched,
 };
 
 /// An Outlook.com Account as a build before the move to Graph saved it: mail and sending on IMAP.
-fn outlook() -> hyperbox_core::contract::model::Account {
+fn outlook() -> kbox_core::contract::model::Account {
     let oauth = CredentialRef::OAuth {
         grant: GrantId::Mail,
     };
     let imap = imap_account();
-    hyperbox_core::contract::model::Account {
+    kbox_core::contract::model::Account {
         address: "omar@outlook.com".into(),
         profile: ProfileId::Microsoft,
-        mail: hyperbox_core::contract::model::ServiceConfig::new(imap.mail.backend, oauth.clone()),
-        submit: hyperbox_core::contract::model::ServiceConfig::new(imap.submit.backend, oauth),
+        mail: kbox_core::contract::model::ServiceConfig::new(imap.mail.backend, oauth.clone()),
+        submit: kbox_core::contract::model::ServiceConfig::new(imap.submit.backend, oauth),
         ..imap
     }
 }
@@ -144,7 +144,7 @@ async fn stored(engine: &Engine, account: AccountId) -> Vec<(String, i64, Option
     out
 }
 
-async fn record(engine: &Engine, account: AccountId) -> hyperbox_core::contract::model::Account {
+async fn record(engine: &Engine, account: AccountId) -> kbox_core::contract::model::Account {
     engine
         .read(move |s| s.accounts())
         .await

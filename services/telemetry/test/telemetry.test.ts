@@ -194,6 +194,14 @@ test("a plain JSON body is read too", async () => {
   assert.equal(calls.length, 1);
 });
 
+test("corrupt gzip returns 400 and prototype event names are ignored", async () => {
+  capture();
+  const badGzip = new Uint8Array([0x1f, 0x8b, 0x08, 0x00, 0xff, 0xff, 0xff]);
+  assert.equal((await worker.fetch(post(null, { raw: badGzip, gzip: true }), env())).status, 400);
+  const protoBatch = { id: ID, common: good.common, events: [{ event: "toString", at: NOW, props: { constructor: 1, via: "__proto__" } }] };
+  assert.equal((await worker.fetch(post(protoBatch, { gzip: false }), env())).status, 204);
+});
+
 test("PostHog failing gives 503, so the app keeps the batch", async () => {
   capture(500);
   assert.equal((await worker.fetch(post(good), env())).status, 503);
@@ -217,7 +225,7 @@ test("the daily run sends each release file's download count", async () => {
     calls.push({ url, body: init.body ? JSON.parse(init.body as string) : undefined });
     if (url.includes("api.github.com")) {
       return new Response(JSON.stringify([
-        { tag_name: "v0.3.1", assets: [{ name: "Hyperbox-0.3.1-linux-x86_64.AppImage", download_count: 120 }, { name: "Hyperbox-0.3.1-macos-arm64.dmg", download_count: 40 }] },
+        { tag_name: "v0.3.1", assets: [{ name: "KBox-0.3.1-linux-x86_64.AppImage", download_count: 120 }, { name: "KBox-0.3.1-macos-arm64.dmg", download_count: 40 }] },
         { tag_name: "v0.4.0", draft: true, assets: [{ name: "x", download_count: 1 }] },
       ]));
     }
@@ -226,8 +234,8 @@ test("the daily run sends each release file's download count", async () => {
   await releaseDownloads(env());
   const sent = calls.filter((c) => c.url.includes("posthog")).flatMap((c) => c.body.batch);
   assert.deepEqual(sent.map((e: any) => [e.event, e.properties.file, e.properties.count]), [
-    ["release_downloads", "Hyperbox-0.3.1-linux-x86_64.AppImage", 120],
-    ["release_downloads", "Hyperbox-0.3.1-macos-arm64.dmg", 40],
+    ["release_downloads", "KBox-0.3.1-linux-x86_64.AppImage", 120],
+    ["release_downloads", "KBox-0.3.1-macos-arm64.dmg", 40],
   ]);
 });
 
@@ -283,7 +291,7 @@ const STACK = {
     { addr: "0x5581ab00", image: 0 },
   ],
   images: [
-    { type: "elf", debug_id: "85095c9b-6092-9903-1a35-c0c2b8a8a7f9", code_id: "9b44085924603099ca8f2200b6c352c7af03505e", addr: "0x5581a000", size: 88432920, vmaddr: "0x0", file: "hyperbox" },
+    { type: "elf", debug_id: "85095c9b-6092-9903-1a35-c0c2b8a8a7f9", code_id: "9b44085924603099ca8f2200b6c352c7af03505e", addr: "0x5581a000", size: 88432920, vmaddr: "0x0", file: "kbox" },
     { type: "elf", debug_id: "11111111-2222-3333-4444-555555555555", addr: "0x7f10c2000000", size: 4000000, vmaddr: "0x0", file: "libQt6Quick.so.6" },
   ],
   recent: [{ event: "app.mail.thread.opened", ago_s: 4 }],
@@ -310,7 +318,7 @@ test("a crash with a stack goes to error tracking as raw frames and debug images
   assert.equal(item.stacktrace.frames[1].client_resolved, true);
   assert.equal(item.stacktrace.frames[2].image_addr, "0x5581a000");
   assert.equal(p.$debug_images[0].debug_id, STACK.images[0].debug_id);
-  assert.equal(p.$debug_images[0].code_file, "hyperbox");
+  assert.equal(p.$debug_images[0].code_file, "kbox");
   assert.equal(p.$debug_images[0].arch, "x86_64");
   assert.equal(p.$exception_fingerprint, undefined, "PostHog groups by the frames");
   assert.equal(p.$exception_level, "fatal");
@@ -341,7 +349,7 @@ test("a hang, a worker panic and a logged error reach error tracking", () => {
 
 test("a stack with a path, a long text or a bad address is dropped whole", () => {
   const bad = [
-    { ...STACK, images: [{ ...STACK.images[0], file: "/home/someone/hyperbox" }] },
+    { ...STACK, images: [{ ...STACK.images[0], file: "/home/someone/kbox" }] },
     { ...STACK, message: "x".repeat(201) },
     { ...STACK, message: "line\nbreak" },
     { ...STACK, frames: [{ addr: "1234" }] },

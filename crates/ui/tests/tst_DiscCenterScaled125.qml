@@ -1,4 +1,4 @@
-// env: HYPERBOX_CAPTURE_SCALE=1.25
+// env: KBOX_CAPTURE_SCALE=1.25
 import QtQuick
 
 // tst_DiscCenter at a desktop scale of 1.25.

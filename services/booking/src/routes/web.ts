@@ -6,6 +6,7 @@ import { isDev } from "../env.ts";
 import type { Env } from "../env.ts";
 import { HttpError, notFound } from "../http.ts";
 import { randomId } from "../ids.ts";
+import { clientIp, pageLimit } from "../ratelimit.ts";
 import type { Route, Router } from "../router.ts";
 import { turnstileSiteKey } from "../turnstile.ts";
 import { bookingAnswer, eventAnswer, hostAnswer, singleAnswer } from "./public.ts";
@@ -36,7 +37,7 @@ function headTags(m: Meta, url: URL): string {
     `<title>${attr(m.title)}</title>`,
     `<meta name="description" content="${attr(description)}">`,
     `<meta property="og:type" content="website">`,
-    `<meta property="og:site_name" content="Hyperbox">`,
+    `<meta property="og:site_name" content="k.box">`,
     `<meta property="og:title" content="${attr(m.title)}">`,
     `<meta property="og:description" content="${attr(description)}">`,
     `<meta property="og:url" content="${attr(url.origin + url.pathname)}">`,
@@ -88,7 +89,7 @@ async function page(r: Route, route: PageRoute, load: () => Promise<{ data: unkn
     if (!(e instanceof HttpError)) throw e;
     status = e.status;
     data = e.body();
-    meta = { title: "This link no longer works · Hyperbox", description: e.message, image: null, index: false };
+    meta = { title: "This link no longer works · k.box", description: e.message, image: null, index: false };
   }
   const nonce = randomId(16);
   const early = status === 200 && route === "event" ? earlySlots(data as EventData) : "";
@@ -142,24 +143,28 @@ export function webRoutes(router: Router): void {
     })
     .on("GET", "/booking/:token", (r) =>
       page(r, "booking", async () => {
+        await pageLimit(r.env, "booking_page", clientIp(r.req), r.now);
         const data = await bookingAnswer(r.env, r.params.token, r.now);
         return { data, meta: { title: `${data.booking.eventType.title} · Your booking`, description: `Your booking with ${data.booking.host.name}.`, image: null, index: false } };
       }),
     )
     .on("GET", "/s/:token", (r) =>
       page(r, "single", async () => {
+        await pageLimit(r.env, "single_page", clientIp(r.req), r.now);
         const data = await singleAnswer(r.env, r.params.token);
         return { data, meta: { title: `${data.eventType.title} · ${data.host.name}`, description: data.eventType.description || `Book ${data.eventType.title} with ${data.host.name}.`, image: https(data.host.avatarUrl), index: false } };
       }),
     )
     .on("GET", "/:slug", (r) =>
       page(r, "profile", async () => {
+        await pageLimit(r.env, "host_page", clientIp(r.req), r.now);
         const data = await hostAnswer(r.env, r.params.slug);
         return { data, meta: { title: `${data.host.name} · Book a time`, description: data.host.welcome || `Book a time with ${data.host.name}.`, image: https(data.host.avatarUrl), index: true } };
       }),
     )
     .on("GET", "/:slug/:eventSlug", (r) =>
       page(r, "event", async () => {
+        await pageLimit(r.env, "event_page", clientIp(r.req), r.now);
         const { secret, ...data } = await eventAnswer(r.env, r.params.slug, r.params.eventSlug);
         return { data, meta: { title: `${data.eventType.title} · ${data.host.name}`, description: data.eventType.description || `Book ${data.eventType.title} with ${data.host.name}.`, image: https(data.host.avatarUrl), index: !secret } };
       }),

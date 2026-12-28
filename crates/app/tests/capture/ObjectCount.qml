@@ -1,6 +1,6 @@
 import QtQuick
-import Hyperbox
-import Hyperbox.Ui
+import KBox
+import KBox.Ui
 import "../../../ui/tests/support"
 
 // The QML objects the window makes, by phase (qmlprofiler's method): start, then Settings (it opens on

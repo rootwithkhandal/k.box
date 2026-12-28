@@ -1,8 +1,8 @@
 import QtCore
 import QtQuick
 import QtQuick.Dialogs
-import Hyperbox
-import Hyperbox.Ui
+import KBox
+import KBox.Ui
 
 // The attachments of a MessageStack: the file state, fetch, open, save and copy, the previewer,
 // the file menu and the dialogs. MessageStack makes one and keeps its inputs.

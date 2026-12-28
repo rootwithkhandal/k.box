@@ -34,7 +34,7 @@ export async function markConnectionError(c: Ctx, row: ConnectionRow, e: unknown
   row.status = "error";
   const message = "Booking cannot reach this calendar. Sign in again.";
   await c.env.DB.batch([
-    c.env.DB.prepare("UPDATE connections SET status = 'error', error = ?, updated_at = ? WHERE host_id = ? AND id = ?").bind(message, c.now, c.host.id, row.id),
+    c.env.DB.prepare("UPDATE connections SET status = 'error', error = ?, updated_at = ? WHERE host_id = ? AND id = ? AND updated_at = ?").bind(message, c.now, c.host.id, row.id, row.updated_at),
     addChange(c.env.DB, c.host.id, "connection_error", null, c.now),
     notifyJob(c.env.DB, c.host.id, null, { template: "calendar_error", to: "host", extra: { account: row.account } }, c.now),
   ]);

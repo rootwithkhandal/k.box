@@ -4,21 +4,21 @@
 use std::net::SocketAddr;
 use std::time::Duration;
 
-use hyperbox_core::contract::Error;
-use hyperbox_core::contract::model::{FlagChanges, Flags};
-use hyperbox_core::contract::source::{Action, Change, MailSource, MailSubmission};
-use hyperbox_imap::{Credentials, Sasl};
+use kbox_core::contract::Error;
+use kbox_core::contract::model::{FlagChanges, Flags};
+use kbox_core::contract::source::{Action, Change, MailSource, MailSubmission};
+use kbox_imap::{Credentials, Sasl};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::TcpListener;
 use tokio_rustls::TlsAcceptor;
 
 use crate::imap::{CONDSTORE, PLAIN, QRESYNC, World, new_messages, subject, sync_all};
-use hyperbox_conformance::imap::{FakeImap, PASSWORD, TOKEN};
-use hyperbox_conformance::servers::{
+use kbox_conformance::imap::{FakeImap, PASSWORD, TOKEN};
+use kbox_conformance::servers::{
     Mode, Tokens, closed_port, message, password, settings, source, submission,
 };
-use hyperbox_conformance::smtp::FakeSmtp;
-use hyperbox_conformance::tls::{Tls, localhost};
+use kbox_conformance::smtp::FakeSmtp;
+use kbox_conformance::tls::{Tls, localhost};
 
 const DAY1: &str = "01-Nov-2026 10:00:00 +0000";
 const DAY2: &str = "02-Nov-2026 10:00:00 +0000";

@@ -1,6 +1,6 @@
 import QtQuick
-import Hyperbox.Ui
-import Hyperbox.Render
+import KBox.Ui
+import KBox.Render
 import "../../../ui/tests/support"
 
 // Nested tables lay out in time linear in their depth. litehtml measured each table cell at its

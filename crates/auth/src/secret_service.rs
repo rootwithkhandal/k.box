@@ -3,15 +3,15 @@
 
 use std::collections::HashMap;
 
-use hyperbox_core::contract::model::AccountId;
-use hyperbox_core::contract::{BoxFuture, Error, Result};
+use kbox_core::contract::model::AccountId;
+use kbox_core::contract::{BoxFuture, Error, Result};
 
 use crate::secrets::{SecretKind, Secrets};
 
 /// The desktop keyring through `oo7`: the Secret Service on the host (GNOME Keyring, KWallet),
 /// or the Secret portal's file keyring inside a Flatpak. Each secret is an item in the default
-/// collection with the attributes `xdg:schema=org.hyperbox.Account`, `application=hyperbox` (or
-/// `hyperbox-<profile>` in a dev profile),
+/// collection with the attributes `xdg:schema=org.kbox.Account`, `application=k.box` (or
+/// `kbox-<profile>` in a dev profile),
 /// `account=<id>` and `kind=<kind>`.
 pub struct SecretService {
     keyring: oo7::Keyring,
@@ -99,12 +99,12 @@ struct Names {
     label: &'static str,
 }
 
-/// The names of Hyperbox items. A dev profile (`hyperbox_core::profile`) has its own
+/// The names of k.box items. A dev profile (`kbox_core::profile`) has its own
 /// `application` and label, so it never reads or changes the release app's secrets.
 const NAMES: Names = Names {
-    schema: "org.hyperbox.Account",
-    application: hyperbox_core::profile::SLUG,
-    label: hyperbox_core::profile::FOLDER,
+    schema: "org.kbox.Account",
+    application: kbox_core::profile::SLUG,
+    label: kbox_core::profile::FOLDER,
 };
 
 impl Names {
@@ -125,7 +125,7 @@ fn keyring_error(e: oo7::Error) -> Error {
 
 #[cfg(test)]
 mod tests {
-    use hyperbox_core::contract::model::GrantId;
+    use kbox_core::contract::model::GrantId;
 
     use super::*;
 
@@ -133,8 +133,8 @@ mod tests {
     fn attributes_name_the_app_the_account_and_the_kind() {
         let attrs = NAMES.attributes(AccountId(7), SecretKind::Password);
         assert_eq!(attrs.len(), 4);
-        assert_eq!(attrs["xdg:schema"], "org.hyperbox.Account");
-        assert_eq!(attrs["application"], hyperbox_core::profile::SLUG);
+        assert_eq!(attrs["xdg:schema"], "org.kbox.Account");
+        assert_eq!(attrs["application"], kbox_core::profile::SLUG);
         assert_eq!(attrs["account"], "7");
         assert_eq!(attrs["kind"], "password");
         assert_eq!(

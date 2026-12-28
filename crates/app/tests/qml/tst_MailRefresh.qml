@@ -1,8 +1,8 @@
-// env: HYPERBOX_DEMO_STATE=refresh-slow
+// env: KBOX_DEMO_STATE=refresh-slow
 import QtQuick
 import QtTest
-import Hyperbox
-import Hyperbox.Ui
+import KBox
+import KBox.Ui
 import "../../../ui/tests/support"
 
 Item {

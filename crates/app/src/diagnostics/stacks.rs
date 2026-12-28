@@ -1,4 +1,4 @@
-//! Where Hyperbox was when it crashed or hung (`hyperbox-crash`): each run writes its loaded
+//! Where k.box was when it crashed or hung (`kbox-crash`): each run writes its loaded
 //! modules to `modules-<run>.txt`, and a fatal signal writes the stack to `native-<run>.txt`
 //! (`<run>` is the run's start in ms, the same key as the usage report's running mark). A panic
 //! and a hang save theirs as `crash-<time>.stack` and `hang-<time>.stack` beside their text
@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use hyperbox_crash::Stack;
+use kbox_crash::Stack;
 
 /// How many native reports stay.
 const KEPT: usize = 5;
@@ -34,7 +34,7 @@ pub(super) fn start(dir: &Path) {
     let run = run_started();
     prune(dir);
     if let Err(e) =
-        fs::create_dir_all(dir).and_then(|()| hyperbox_crash::install(&native_path(dir, run)))
+        fs::create_dir_all(dir).and_then(|()| kbox_crash::install(&native_path(dir, run)))
     {
         log::warn!("no stacks of fatal signals: {e}");
     }
@@ -43,7 +43,7 @@ pub(super) fn start(dir: &Path) {
 
 /// Writes the module snapshot again: libraries and plugins load after start.
 pub(super) fn save_modules(dir: &Path) {
-    if let Err(e) = hyperbox_crash::save_modules(&modules_path(dir, run_started())) {
+    if let Err(e) = kbox_crash::save_modules(&modules_path(dir, run_started())) {
         log::warn!("no module list for crash stacks: {e}");
     }
 }
@@ -55,7 +55,7 @@ pub(super) fn ended(dir: &Path) {
 
 /// The stack of a fatal signal in the run that started at `run`, with that run's modules.
 pub fn native_stack(dir: &Path, run: u64) -> Option<Stack> {
-    hyperbox_crash::read_native(&native_path(dir, run), &modules_path(dir, run))
+    kbox_crash::read_native(&native_path(dir, run), &modules_path(dir, run))
 }
 
 /// Logs a fatal signal of an earlier run, so the log shows why that run ended.
@@ -70,9 +70,9 @@ pub(super) fn note_earlier(dir: &Path) {
             continue;
         }
         if let Some(stack) = run.and_then(|run| native_stack(dir, run)) {
-            let signal = stack.signal.and_then(hyperbox_crash::signal_name);
+            let signal = stack.signal.and_then(kbox_crash::signal_name);
             log::warn!(
-                "Hyperbox ended with {} since an earlier start; stack: {}\n{}",
+                "k.box ended with {} since an earlier start; stack: {}\n{}",
                 signal.unwrap_or("a fatal signal"),
                 path.display(),
                 text(&stack)

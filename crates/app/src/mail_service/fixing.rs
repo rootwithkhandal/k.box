@@ -8,10 +8,10 @@ use std::time::Duration;
 
 use cxx_qt::Threading;
 use cxx_qt_lib::QString;
-use hyperbox_core::contract::model::{AccountId, Issuer};
-use hyperbox_core::contract::{Blocked, Error};
-use hyperbox_imap::Fingerprint;
-use hyperbox_sync::{AccountState, Event, OutboxState};
+use kbox_core::contract::model::{AccountId, Issuer};
+use kbox_core::contract::{Blocked, Error};
+use kbox_imap::Fingerprint;
+use kbox_sync::{AccountState, Event, OutboxState};
 use serde_json::json;
 use tokio::sync::broadcast::Receiver;
 use tokio::sync::broadcast::error::RecvError;
@@ -225,8 +225,8 @@ impl qobject::MailService {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use hyperbox_core::contract::{Blocked, Error};
-    use hyperbox_sync::{OutboxId, Service};
+    use kbox_core::contract::{Blocked, Error};
+    use kbox_sync::{OutboxId, Service};
     use tokio::sync::broadcast;
 
     const ME: AccountId = AccountId(3);

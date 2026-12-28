@@ -1,5 +1,5 @@
 //! The Windows desktop: the appearance from the registry, the system's version, Explorer for
-//! files, the app's registrations (`install`). The notifier is in `notifications::windows`; what Windows allows Hyperbox, for
+//! files, the app's registrations (`install`). The notifier is in `notifications::windows`; what Windows allows k.box, for
 //! Settings, is in `system`. No Qt.
 
 pub mod appearance;

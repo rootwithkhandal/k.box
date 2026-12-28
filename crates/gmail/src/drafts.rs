@@ -3,8 +3,8 @@ use std::collections::HashSet;
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE;
-use hyperbox_core::contract::source::DraftMirror;
-use hyperbox_core::contract::{Error, Result};
+use kbox_core::contract::source::DraftMirror;
+use kbox_core::contract::{Error, Result};
 use serde::Deserialize;
 
 use crate::http::Api;

@@ -31,7 +31,7 @@ impl Format {
                     return (QString::from(text), false);
                 }
                 (
-                    QString::from(hyperbox_store::html_to_plain(raw).trim()),
+                    QString::from(kbox_store::html_to_plain(raw).trim()),
                     false,
                 )
             }

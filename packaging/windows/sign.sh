@@ -7,6 +7,6 @@
 set -euo pipefail
 file=$1
 osslsigncode sign -pkcs12 "$WINDOWS_SIGN_PFX" -readpass "$WINDOWS_SIGN_PASSWORD_FILE" \
-  -h sha256 -n Hyperbox -i https://hyperbox.email -t http://timestamp.digicert.com \
+  -h sha256 -n k.box -i https://kbox.khandal.tech -t http://timestamp.digicert.com \
   -in "$file" -out "$file.signed" >/dev/null
 mv -f "$file.signed" "$file"

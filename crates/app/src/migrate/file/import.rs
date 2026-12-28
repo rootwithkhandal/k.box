@@ -1,12 +1,12 @@
-//! Brings a Hyperbox file in: what the page shows of it before the person chooses, and the
+//! Brings a k.box file in: what the page shows of it before the person chooses, and the
 //! import.
 
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
-use hyperbox_core::contract::model::Account;
-use hyperbox_migrate::file::{AccountRow, Archive, OpenError, Part, SignIn};
+use kbox_core::contract::model::Account;
+use kbox_migrate::file::{AccountRow, Archive, OpenError, Part, SignIn};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
@@ -94,7 +94,7 @@ impl Opened {
     }
 
     /// What is in the file, next to the accounts `here`.
-    pub fn plan(&self, here: &[Account]) -> hyperbox_migrate::file::Result<Value> {
+    pub fn plan(&self, here: &[Account]) -> kbox_migrate::file::Result<Value> {
         let archive = self.archive.lock().unwrap();
         let has = |part| archive.about().parts.contains(&part);
         let usable = || self.rows.iter().filter(|r| accounts::usable(r));
@@ -150,7 +150,7 @@ pub async fn apply(
                     }
                     done.added += 1;
                     let signed_in = (sign_ins.iter())
-                        .any(|s| s.holder == hyperbox_migrate::file::Holder::Account(row.key));
+                        .any(|s| s.holder == kbox_migrate::file::Holder::Account(row.key));
                     done.ask_sign_in += usize::from(!signed_in);
                 }
             }
@@ -180,7 +180,7 @@ pub async fn apply(
                 .map(|(_, v)| settings::words(v))
                 .unwrap_or_default();
             let writes = settings::merged(&file, &here, &map, &all, &themes);
-            Ok::<_, hyperbox_migrate::file::Error>((writes, words))
+            Ok::<_, kbox_migrate::file::Error>((writes, words))
         })
         .await?;
     }

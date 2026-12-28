@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
-import Hyperbox.Ui
-import Hyperbox.Render
+import KBox.Ui
+import KBox.Render
 import "../../../ui/tests/support"
 
 // What the pages give back when the app is hidden for a while or the system is short of memory

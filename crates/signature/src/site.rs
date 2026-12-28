@@ -4,8 +4,10 @@
 //! time.
 //! Anything that fails gives nothing, and the signature starts from the name alone.
 
+use std::sync::Arc;
 use std::time::Duration;
 
+use kbox_net::public_http::{PublicResolver, allowed_hop};
 use reqwest::{Client, Url, redirect};
 use resvg::{tiny_skia, usvg};
 
@@ -153,11 +155,14 @@ pub async fn look(domain: &str) -> Site {
         .unwrap_or_default()
 }
 
-/// rustls, a short time limit, and redirects only inside the company's own domain (`acme.com`
-/// to `www.acme.com`), never to another host's.
+/// rustls, DNS-pinned public IP guard in production (`https_only`), a short time limit, and
+/// redirects only inside the company's own domain (`acme.com` to `www.acme.com`), never to another host's.
 pub(crate) fn client(domain: &str, https_only: bool) -> Option<Client> {
     let domain = domain.to_owned();
     let redirect = redirect::Policy::custom(move |attempt| {
+        if https_only && !allowed_hop(attempt.url()) {
+            return attempt.stop();
+        }
         let host = attempt.url().host_str().unwrap_or_default().to_owned();
         if attempt.previous().len() >= 3 {
             attempt.stop()
@@ -167,15 +172,17 @@ pub(crate) fn client(domain: &str, https_only: bool) -> Option<Client> {
             attempt.stop()
         }
     });
-    Client::builder()
+    let mut builder = Client::builder()
         .use_rustls_tls()
         .https_only(https_only)
-        .user_agent(format!("hyperbox/{}", hyperbox_core::version()))
+        .user_agent(format!("kbox/{}", kbox_core::version()))
         .redirect(redirect)
         .connect_timeout(Duration::from_secs(4))
-        .timeout(LIMIT)
-        .build()
-        .ok()
+        .timeout(LIMIT);
+    if https_only {
+        builder = builder.dns_resolver(Arc::new(PublicResolver)).no_proxy();
+    }
+    builder.build().ok()
 }
 
 async fn look_at(client: &Client, domain: &str, bases: &[String]) -> Site {

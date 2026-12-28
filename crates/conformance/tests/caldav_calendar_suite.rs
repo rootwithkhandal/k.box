@@ -7,14 +7,14 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
 
-use hyperbox_conformance::caldav_calendar::CalDavFixture;
-use hyperbox_conformance::calendar_suite::{CalendarFixture, Read, Run};
-use hyperbox_sync::{AccountState, calendar_window};
+use kbox_conformance::caldav_calendar::CalDavFixture;
+use kbox_conformance::calendar_suite::{CalendarFixture, Read, Run};
+use kbox_sync::{AccountState, calendar_window};
 use tokio::sync::Notify;
 
 mod suite {
-    hyperbox_conformance::calendar_suite!(
-        hyperbox_conformance::caldav_calendar::CalDavFixture::fastmail
+    kbox_conformance::calendar_suite!(
+        kbox_conformance::caldav_calendar::CalDavFixture::fastmail
     );
 }
 
@@ -440,7 +440,7 @@ fn listed_at(run: &Run<'_, CalDavFixture>, at: Option<i64>) {
             state.as_object_mut().unwrap().remove("listed_at");
         }
     }
-    run.publish_cursor(&hyperbox_core::contract::calendar::CalendarCursor(format!(
+    run.publish_cursor(&kbox_core::contract::calendar::CalendarCursor(format!(
         "caldav1:{state}"
     )));
 }

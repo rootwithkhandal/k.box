@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
-import Hyperbox.Ui
-import Hyperbox.Render
+import KBox.Ui
+import KBox.Render
 import "../../../ui/tests/support"
 
 // The memory of the pages together. A page that does not show (a closed card that keeps its page)

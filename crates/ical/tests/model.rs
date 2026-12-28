@@ -16,10 +16,10 @@
 //! - I5: nothing panics.
 //!
 //! The length-4 run is part of the normal test run. The length-5 run takes longer; run it
-//! with `cargo test -p hyperbox-ical --release --test model -- --ignored`.
+//! with `cargo test -p kbox-ical --release --test model -- --ignored`.
 
-use hyperbox_ical::Object;
-use hyperbox_ical::itip::{Holder, Ignored, Method, Receipt, Received, read, receive};
+use kbox_ical::Object;
+use kbox_ical::itip::{Holder, Ignored, Method, Receipt, Received, read, receive};
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
@@ -175,7 +175,7 @@ fn text(state: Option<&Object>) -> String {
 }
 
 fn unconfirmed(state: Option<&Object>) -> bool {
-    text(state).contains("X-HYPERBOX-UNCONFIRMED")
+    text(state).contains("X-KBOX-UNCONFIRMED")
 }
 
 /// The SENT-BY of the stored organizer (the first ORGANIZER line: the master's, if any).
@@ -186,7 +186,7 @@ fn delegate_of(state: Option<&Object>) -> Option<String> {
     Some(rest.split('"').next()?.to_owned())
 }
 
-/// The pieces of a copy: each event without Hyperbox's lines (with whether it has the
+/// The pieces of a copy: each event without k.box's lines (with whether it has the
 /// Unconfirmed mark), and each CANCEL record (with whether a delegate sent it).
 fn pieces(state: Option<&Object>) -> Vec<(String, bool)> {
     let text = text(state).replace("\r\n ", "");
@@ -196,16 +196,16 @@ fn pieces(state: Option<&Object>) -> Vec<(String, bool)> {
         let lines: Vec<&str> = block.split("\r\n").collect();
         let records = lines
             .iter()
-            .filter(|l| l.starts_with("X-HYPERBOX-CANCELLED") || l.starts_with("X-HYPERBOX-ENDED"));
+            .filter(|l| l.starts_with("X-KBOX-CANCELLED") || l.starts_with("X-KBOX-ENDED"));
         pieces.extend(
             records.map(|l| (l.replace(";FROM=DELEGATE", ""), l.contains("FROM=DELEGATE"))),
         );
         let event: Vec<&str> = lines
             .iter()
             .copied()
-            .filter(|l| !l.starts_with("X-HYPERBOX-"))
+            .filter(|l| !l.starts_with("X-KBOX-"))
             .collect();
-        pieces.push((event.join("\r\n"), block.contains("X-HYPERBOX-UNCONFIRMED")));
+        pieces.push((event.join("\r\n"), block.contains("X-KBOX-UNCONFIRMED")));
     }
     pieces
 }

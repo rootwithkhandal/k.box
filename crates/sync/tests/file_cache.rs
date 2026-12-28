@@ -8,14 +8,14 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use hyperbox_conformance::engine::*;
-use hyperbox_conformance::mail::*;
-use hyperbox_conformance::store::*;
-use hyperbox_core::contract::Error;
-use hyperbox_core::contract::model::{Address, Draft, DraftAttachment, Flags, MessageId};
-use hyperbox_core::contract::session::Session;
-use hyperbox_core::contract::source::{Change, Priority, RemoteMessage};
-use hyperbox_sync::{DEFAULT_POLL, DEFAULT_UNDO_WINDOW, Engine, Event, FileOptions};
+use kbox_conformance::engine::*;
+use kbox_conformance::mail::*;
+use kbox_conformance::store::*;
+use kbox_core::contract::Error;
+use kbox_core::contract::model::{Address, Draft, DraftAttachment, Flags, MessageId};
+use kbox_core::contract::session::Session;
+use kbox_core::contract::source::{Change, Priority, RemoteMessage};
+use kbox_sync::{DEFAULT_POLL, DEFAULT_UNDO_WINDOW, Engine, Event, FileOptions};
 
 /// A Message with one file per `(name, bytes)`; the files are parts 2, 3, ….
 fn with_files(remote_id: &str, files: &[(&str, &[u8])]) -> Change {
@@ -53,7 +53,7 @@ fn with_files(remote_id: &str, files: &[(&str, &[u8])]) -> Change {
         folders: vec!["INBOX".into()],
         flags: Flags::default(),
         received: None,
-        raw: hyperbox_mime::build(&draft, date, &format!("{remote_id}@mail.example.com")).unwrap(),
+        raw: kbox_mime::build(&draft, date, &format!("{remote_id}@mail.example.com")).unwrap(),
     })
 }
 
@@ -126,7 +126,7 @@ impl Synced {
             .read(move |s| {
                 let rows = s.threads(
                     &Default::default(),
-                    hyperbox_core::contract::store::Page {
+                    kbox_core::contract::store::Page {
                         before: None,
                         limit: 50,
                     },

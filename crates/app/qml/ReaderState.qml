@@ -1,5 +1,5 @@
 import QtQuick
-import Hyperbox
+import KBox
 
 // Only presentation choices live here. Thread and message IDs are local SQLite keys.
 QtObject {

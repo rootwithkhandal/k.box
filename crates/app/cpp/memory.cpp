@@ -16,9 +16,9 @@
 #endif
 
 // src/memory.rs.
-extern "C" bool hyperbox_memory_due();
-extern "C" void hyperbox_memory_idle(bool hidden);
-extern "C" void hyperbox_memory_burst();
+extern "C" bool kbox_memory_due();
+extern "C" void kbox_memory_idle(bool hidden);
+extern "C" void kbox_memory_burst();
 
 namespace {
 
@@ -70,7 +70,7 @@ struct IdleWatch {
 
 } // namespace
 
-void hyperbox_app_watch_idle()
+void kbox_app_watch_idle()
 {
     static IdleWatch watch;
     watch.timer.setSingleShot(true);
@@ -79,7 +79,7 @@ void hyperbox_app_watch_idle()
     // Each time the GUI thread goes to sleep with work on the Rust side: the wait for a quiet
     // second starts.
     QObject::connect(dispatcher, &QAbstractEventDispatcher::aboutToBlock, &watch.timer, [] {
-        if (!watch.timer.isActive() && hyperbox_memory_due()) {
+        if (!watch.timer.isActive() && kbox_memory_due()) {
             watch.cpuAtStart = threadCpuNs();
             watch.wall.start();
             watch.timer.start();
@@ -87,15 +87,15 @@ void hyperbox_app_watch_idle()
     }, Qt::DirectConnection);
     QObject::connect(&watch.timer, &QTimer::timeout, [] {
         const qint64 cpu = threadCpuNs() - watch.cpuAtStart;
-        if (cpu * 100 <= watch.wall.nsecsElapsed() * IDLE_CPU_PERCENT) hyperbox_memory_idle(hidden());
+        if (cpu * 100 <= watch.wall.nsecsElapsed() * IDLE_CPU_PERCENT) kbox_memory_idle(hidden());
     });
     // The app went to the background (another app has the focus, the window hid): a burst ends.
     QObject::connect(qGuiApp, &QGuiApplication::applicationStateChanged, [](Qt::ApplicationState state) {
-        if (state != Qt::ApplicationActive) hyperbox_memory_burst();
+        if (state != Qt::ApplicationActive) kbox_memory_burst();
     });
 }
 
-void hyperbox_app_release_qt_caches()
+void kbox_app_release_qt_caches()
 {
     QPixmapCache::clear();
     const auto windows = QGuiApplication::topLevelWindows();

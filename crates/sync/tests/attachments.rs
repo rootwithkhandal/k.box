@@ -1,15 +1,15 @@
 //! Attachment bytes: the engine finds the Message's Account and server id, and asks its source.
 
-use hyperbox_conformance::engine::*;
-use hyperbox_conformance::mail::*;
-use hyperbox_conformance::store::*;
-use hyperbox_core::contract::Error;
-use hyperbox_core::contract::model::{Address, Draft, DraftAttachment, Flags, MessageId};
-use hyperbox_core::contract::query::Query;
-use hyperbox_core::contract::session::Session;
-use hyperbox_core::contract::source::{Change, RemoteMessage};
-use hyperbox_core::contract::store::Page;
-use hyperbox_sync::{DEFAULT_POLL, DEFAULT_UNDO_WINDOW, Engine};
+use kbox_conformance::engine::*;
+use kbox_conformance::mail::*;
+use kbox_conformance::store::*;
+use kbox_core::contract::Error;
+use kbox_core::contract::model::{Address, Draft, DraftAttachment, Flags, MessageId};
+use kbox_core::contract::query::Query;
+use kbox_core::contract::session::Session;
+use kbox_core::contract::source::{Change, RemoteMessage};
+use kbox_core::contract::store::Page;
+use kbox_sync::{DEFAULT_POLL, DEFAULT_UNDO_WINDOW, Engine};
 
 const PDF: &[u8] = b"%PDF-1.4\n% boarding pass\n%%EOF\n";
 
@@ -40,7 +40,7 @@ fn with_file() -> Change {
         folders: vec!["INBOX".into()],
         flags: Flags::default(),
         received: None,
-        raw: hyperbox_mime::build(&draft, 1_794_304_800, "pass-1@mail.example.com").unwrap(),
+        raw: kbox_mime::build(&draft, 1_794_304_800, "pass-1@mail.example.com").unwrap(),
     })
 }
 

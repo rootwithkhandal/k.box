@@ -56,7 +56,7 @@ pub struct State {
 impl Default for State {
     fn default() -> State {
         State {
-            enabled: true,
+            enabled: false,
             id: None,
             id_made: 0,
             minute: 0,
@@ -74,7 +74,7 @@ impl State {
         dir.join("analytics.json")
     }
 
-    /// The stored state; a missing or unreadable file starts again (with the switch on).
+    /// The stored state; a missing or unreadable file starts again (with the switch off).
     pub fn load(dir: &Path) -> State {
         match fs::read(State::file(dir)) {
             Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|e| {

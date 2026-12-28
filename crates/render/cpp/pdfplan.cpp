@@ -1,6 +1,7 @@
 #include "pdfplan.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace {
 
@@ -35,9 +36,14 @@ std::vector<PlanSlice> planPages(const std::vector<PlanPart>& parts, double page
     const auto start = [pageHeight](const PlanPart& one) {
         return std::min(one.height * one.scale, pageHeight * kMinRoom);
     };
+    constexpr size_t kMaxSlices = 4096;
+    if (!(pageHeight > 0) || !std::isfinite(pageHeight)) return slices;
     double cursor = 0;
-    for (size_t i = 0; i < parts.size(); ++i) {
+    for (size_t i = 0; i < parts.size() && slices.size() < kMaxSlices; ++i) {
         const PlanPart& part = parts[i];
+        if (!(part.scale > 0) || !std::isfinite(part.scale) || !(part.height > 0) || !std::isfinite(part.height)) {
+            continue;
+        }
         // A part kept with the next one needs room for the next one's start.
         double room = start(part);
         if (part.keepWithNext && i + 1 < parts.size()) {
@@ -46,9 +52,11 @@ std::vector<PlanSlice> planPages(const std::vector<PlanPart>& parts, double page
         bool newPage = cursor > 0 && pageHeight - cursor < room;
         if (newPage) cursor = 0;
         double top = 0;
-        while (top < part.height) {
+        while (top < part.height && slices.size() < kMaxSlices) {
             const double left = (pageHeight - cursor) / part.scale;
+            if (!(left > 0)) break;
             const double end = top + left >= part.height ? part.height : sliceEnd(part.boxes, top, left);
+            if (!(end > top)) break;
             slices.push_back({ i, top, end, cursor, newPage });
             cursor += (end - top) * part.scale;
             top = end;
@@ -71,7 +79,7 @@ struct HbPlanPart {
     size_t boxCount;
 };
 
-size_t hyperbox_render_pdf_plan(const HbPlanPart* parts, size_t count, double pageHeight, PlanSlice* out,
+size_t kbox_render_pdf_plan(const HbPlanPart* parts, size_t count, double pageHeight, PlanSlice* out,
                                 size_t capacity)
 {
     std::vector<PlanPart> plan;

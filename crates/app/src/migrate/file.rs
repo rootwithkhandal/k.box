@@ -1,5 +1,5 @@
-//! The Hyperbox file in the app (docs/adr/0030): what an export puts in it, and what an import
-//! takes from it. The format is `hyperbox_migrate::file`.
+//! The k.box file in the app (docs/adr/0030): what an export puts in it, and what an import
+//! takes from it. The format is `kbox_migrate::file`.
 //!
 //! ```text
 //! export:  settings, accounts, sign-ins ──▶ the person's file
@@ -20,8 +20,8 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use hyperbox_core::contract::model::AccountId;
-use hyperbox_migrate::file;
+use kbox_core::contract::model::AccountId;
+use kbox_migrate::file;
 use tokio::sync::watch;
 
 /// The account here for each account key of a file.
@@ -46,8 +46,8 @@ impl From<file::Error> for Failed {
     }
 }
 
-impl From<hyperbox_core::contract::Error> for Failed {
-    fn from(e: hyperbox_core::contract::Error) -> Self {
+impl From<kbox_core::contract::Error> for Failed {
+    fn from(e: kbox_core::contract::Error) -> Self {
         Failed::Error(e.to_string())
     }
 }
@@ -116,5 +116,5 @@ impl Working {
 }
 
 fn home(name: &str) -> PathBuf {
-    hyperbox_core::profile::home().join(name)
+    kbox_core::profile::home().join(name)
 }

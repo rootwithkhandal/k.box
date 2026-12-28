@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use hyperbox_tokens::import::gtk_colors;
+use kbox_tokens::import::gtk_colors;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Colors {

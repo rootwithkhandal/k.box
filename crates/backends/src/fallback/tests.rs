@@ -5,19 +5,19 @@
 use std::sync::atomic::AtomicUsize;
 use std::time::Duration;
 
-use hyperbox_conformance::engine::imap_account;
-use hyperbox_conformance::gmail::FakeToken;
-use hyperbox_conformance::graph::{CALENDAR_ONLY_TOKEN, FakeGraph, TOKEN as GRAPH_TOKEN};
-use hyperbox_conformance::imap::TOKEN as SMTP_TOKEN;
-use hyperbox_conformance::mail::{Fake, imap_folders};
-use hyperbox_conformance::servers::{Mode, closed_port, settings, submission, token};
-use hyperbox_conformance::smtp::FakeSmtp;
-use hyperbox_conformance::tls::{Tls, localhost};
-use hyperbox_core::contract::model::{AccountId, Address, Draft};
-use hyperbox_core::contract::session::Session;
-use hyperbox_graph::Graph;
-use hyperbox_store::SqliteStore;
-use hyperbox_sync::{DEFAULT_POLL, Engine, Event, OutboxId, OutboxState, Service};
+use kbox_conformance::engine::imap_account;
+use kbox_conformance::gmail::FakeToken;
+use kbox_conformance::graph::{CALENDAR_ONLY_TOKEN, FakeGraph, TOKEN as GRAPH_TOKEN};
+use kbox_conformance::imap::TOKEN as SMTP_TOKEN;
+use kbox_conformance::mail::{Fake, imap_folders};
+use kbox_conformance::servers::{Mode, closed_port, settings, submission, token};
+use kbox_conformance::smtp::FakeSmtp;
+use kbox_conformance::tls::{Tls, localhost};
+use kbox_core::contract::model::{AccountId, Address, Draft};
+use kbox_core::contract::session::Session;
+use kbox_graph::Graph;
+use kbox_store::SqliteStore;
+use kbox_sync::{DEFAULT_POLL, Engine, Event, OutboxId, OutboxState, Service};
 
 use super::*;
 

@@ -1,12 +1,12 @@
 # Brand files
 
-The brand is the "Hyperbox brand · hand-off" artboard of the [Hyperbox Brand](https://claude.ai/artifact/1eg3c19M1vYbHsxLLs1JNX) canvas. The rules for the logo:
+Rules for the `k.box` brand mark:
 
-- The wordmark is `hyperbox`, always lowercase, in Space Grotesk 700 with −4.5 % letter spacing. Never another weight.
-- Lockup: the icon is 1.6 × the font size, the gap is 0.45 × the font size, and the icon is centred on the word.
-- Clear space around the lockup: half the icon width. Smallest sizes: wordmark 14 px, icon 16 px.
-- Space Grotesk is for the logo and the website hero headline only. Everything else, the app UI included, is Geist and Geist Mono.
+- **Wordmark:** `k.box`, lowercase, Space Grotesk 700, −4.5% letter spacing. Do not use other weights.
+- **Lockup:** icon height is 1.6× font size, gap is 0.45× font size, centered on the wordmark.
+- **Clear space:** half the icon width on all sides. Minimum sizes: 14 px wordmark, 16 px icon.
+- **Fonts:** Space Grotesk for the logo and site hero only; Geist and Geist Mono everywhere else (including the app UI).
 
-The app icons are in `crates/desktop/data/icons/hicolor/`.
+App icons live in `crates/desktop/data/icons/hicolor/`. `SpaceGrotesk-Bold.ttf` is licensed under SIL OFL 1.1 (`OFL.txt`) and loaded by `crates/app/tests/capture/ReadmeBanner.qml`.
 
-`SpaceGrotesk-Bold.ttf` is the brand canvas's `SpaceGrotesk-Bold.woff2` as TTF, unchanged (SIL Open Font License 1.1, `OFL.txt`). The README banner (`crates/app/tests/capture/ReadmeBanner.qml`) loads it.
+> **Fork notice:** Replace the inherited icon set and brand artwork with original k.box visuals before public redistribution (see `NOTICE.md`).

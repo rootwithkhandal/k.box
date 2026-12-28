@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
-import Hyperbox.Ui
-import Hyperbox.Render
+import KBox.Ui
+import KBox.Render
 import "../../../ui/tests/support"
 
 // Remote images that come one after the other (a newsletter's, as the network answers them) lay

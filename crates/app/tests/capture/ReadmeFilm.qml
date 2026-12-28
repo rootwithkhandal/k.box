@@ -2,8 +2,8 @@ import QtCore
 import QtQuick
 import QtQuick.Shapes
 import QtTest
-import Hyperbox
-import Hyperbox.Ui
+import KBox
+import KBox.Ui
 import "../../../ui/tests/support"
 
 // The README film: the first run of the demo app, from the welcome page to the inbox. Add account

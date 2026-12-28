@@ -4,10 +4,10 @@
 
 use std::collections::HashMap;
 
-use hyperbox_core::contract::model::{AccountId, Flags, FolderId, FolderRole, MessageMeta};
-use hyperbox_core::contract::source::Action;
-use hyperbox_core::contract::store::Store;
-use hyperbox_core::contract::{Error, Result};
+use kbox_core::contract::model::{AccountId, Flags, FolderId, FolderRole, MessageMeta};
+use kbox_core::contract::source::Action;
+use kbox_core::contract::store::Store;
+use kbox_core::contract::{Error, Result};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 

@@ -1,8 +1,8 @@
-// env: HYPERBOX_DEMO_STATE=body-offline
+// env: KBOX_DEMO_STATE=body-offline
 import QtQuick
 import QtTest
-import Hyperbox
-import Hyperbox.Ui
+import KBox
+import KBox.Ui
 import "../../../ui/tests/support"
 
 // Run by crates/app/tests/qml.rs. A message whose body is not on this computer, offline

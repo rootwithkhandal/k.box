@@ -31,12 +31,12 @@
 
 use std::collections::{BTreeMap, HashSet};
 
-use hyperbox_core::contract::calendar::{
+use kbox_core::contract::calendar::{
     CalendarCursor, CalendarItem, CalendarPage, CalendarRange, ConferenceKind, ConferenceState,
     Coverage, Details, Event, Guest, GuestStatus, ItemKey, ItemKind, ObjectInfo, Occurrence,
     Recurrence, Role, RoomState, Rsvp,
 };
-use hyperbox_core::contract::{Error, Result};
+use kbox_core::contract::{Error, Result};
 use reqwest::Url;
 use serde::{Deserialize, Serialize};
 
@@ -110,7 +110,7 @@ struct Set {
 impl CalDav {
     /// One page of `calendar`'s read for the engine (contract v15, [`CalendarSource`]).
     ///
-    /// [`CalendarSource`]: hyperbox_core::contract::calendar::CalendarSource
+    /// [`CalendarSource`]: kbox_core::contract::calendar::CalendarSource
     pub(crate) async fn read(
         &self,
         calendar: &str,
@@ -531,8 +531,8 @@ pub(crate) fn items(object: &Object, me: &[&str]) -> Option<(ObjectInfo, Vec<Cal
         .iana_name()
         .unwrap_or("UTC")
         .to_owned();
-    let parsed = hyperbox_ical::parse(object.ics.as_bytes(), &floating).ok()?;
-    let [parsed] = <[hyperbox_ical::Object; 1]>::try_from(parsed.objects).ok()?;
+    let parsed = kbox_ical::parse(object.ics.as_bytes(), &floating).ok()?;
+    let [parsed] = <[kbox_ical::Object; 1]>::try_from(parsed.objects).ok()?;
     let mut items = Vec::new();
     if let Some(master) = &parsed.master {
         let kind = match &master.recurrence {
@@ -585,7 +585,7 @@ pub(crate) fn items(object: &Object, me: &[&str]) -> Option<(ObjectInfo, Vec<Cal
 /// whose organizer is the account's user name or address (a create names the address). It is
 /// a guest of another organizer's event that names it as an ATTENDEE: it can answer it. Any
 /// other event is read only here.
-fn event(e: &hyperbox_ical::Event, etag: &str, rid: Option<&str>, me: &[&str]) -> Event {
+fn event(e: &kbox_ical::Event, etag: &str, rid: Option<&str>, me: &[&str]) -> Event {
     let is_me = |email: &str| (me.iter()).any(|m| email.trim().eq_ignore_ascii_case(m.trim()));
     let organizer = e.organizer.as_ref();
     let is_organizer = |email: &str| organizer.is_some_and(|o| o.email.eq_ignore_ascii_case(email));
@@ -646,19 +646,19 @@ fn event(e: &hyperbox_ical::Event, etag: &str, rid: Option<&str>, me: &[&str]) -
             notes: e.notes.clone(),
             role,
             response,
-            cancelled: e.status == hyperbox_ical::Status::Cancelled,
+            cancelled: e.status == kbox_ical::Status::Cancelled,
             pending: false,
             guests,
         },
     }
 }
 
-fn status(partstat: hyperbox_ical::PartStat) -> GuestStatus {
+fn status(partstat: kbox_ical::PartStat) -> GuestStatus {
     match partstat {
-        hyperbox_ical::PartStat::Accepted => GuestStatus::Yes,
-        hyperbox_ical::PartStat::Tentative => GuestStatus::Maybe,
-        hyperbox_ical::PartStat::Declined => GuestStatus::No,
-        hyperbox_ical::PartStat::NeedsAction | hyperbox_ical::PartStat::Delegated => {
+        kbox_ical::PartStat::Accepted => GuestStatus::Yes,
+        kbox_ical::PartStat::Tentative => GuestStatus::Maybe,
+        kbox_ical::PartStat::Declined => GuestStatus::No,
+        kbox_ical::PartStat::NeedsAction | kbox_ical::PartStat::Delegated => {
             GuestStatus::Unanswered
         }
     }

@@ -1,4 +1,4 @@
-//! Builds the QML module `Hyperbox.Render`: litehtml (vendored, with its gumbo parser) as a
+//! Builds the QML module `KBox.Render`: litehtml (vendored, with its gumbo parser) as a
 //! static library, and the container and document item as C++ of the module. Cargo only: no
 //! CMake, no system package.
 
@@ -13,7 +13,7 @@ fn main() {
     build_litehtml();
     // SAFETY: only adds include paths for this crate's own headers and Qt's.
     unsafe {
-        CxxQtBuilder::new_qml_module(QmlModule::new("Hyperbox.Render"))
+        CxxQtBuilder::new_qml_module(QmlModule::new("KBox.Render"))
             .qt_module("Quick")
             .cpp_files(["cpp/htmlcontainer.h", "cpp/htmlcontainer.cpp"])
             .cpp_files(["cpp/maildocument.h", "cpp/maildocument.cpp"])
@@ -21,6 +21,10 @@ fn main() {
             .cpp_files(["cpp/pdfrender.cpp"])
             .cc_builder(|cc| {
                 cc.flag_if_supported("-pipe");
+                // qmlcachegen emits raw UTF-8 in QStringLiteral(...).
+                if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+                    cc.flag("/utf-8");
+                }
                 cc.include("cpp");
                 cc.include("third_party/litehtml/include");
                 // The scene graph's rectangle node (rounded corners, gradients, a pen) is private
@@ -107,24 +111,30 @@ impl QtHeaders {
 fn build_litehtml() {
     let root = Path::new("third_party/litehtml");
     let gumbo = root.join("src/gumbo");
+    let msvc = std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc");
     let c_files = sorted(&gumbo, "c");
     let mut c = cc::Build::new();
     // MSVC's C library has no `strings.h`: gumbo's own shim stands in for it.
-    if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+    if msvc {
         c.include(gumbo.join("visualc/include"));
+    } else {
+        c.std("c99");
     }
     c.files(&c_files)
         .include(gumbo.join("include"))
         .include(gumbo.join("include/gumbo"))
-        .std("c99")
         .warnings(false)
         // Optimized in every profile: a debug build lays mail out as the release does (a page of
         // real mail took hundreds of ms at -O0).
         .opt_level(2)
         .compile("gumbo");
     let cpp_files = sorted(&root.join("src"), "cpp");
-    cc::Build::new()
-        .cpp(true)
+    let mut cpp = cc::Build::new();
+    if msvc {
+        // litehtml uses UTF-8 literals (u'⩾') and standard operator keywords (`and`, `not`).
+        cpp.flag("/utf-8").flag("/permissive-").flag("/EHsc");
+    }
+    cpp.cpp(true)
         .files(&cpp_files)
         .include(root.join("include"))
         .include(root.join("include/litehtml"))

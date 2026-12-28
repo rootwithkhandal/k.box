@@ -4,10 +4,10 @@
 
 use std::path::{Path, PathBuf};
 
-use hyperbox_tokens::color::Oklch;
-use hyperbox_tokens::system::Scheme;
+use kbox_tokens::color::Oklch;
+use kbox_tokens::system::Scheme;
 
-/// The values Hyperbox uses from `kdeglobals`.
+/// The values k.box uses from `kdeglobals`.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Settings {
     /// `[General] AccentColor`: set when the user picks an accent.

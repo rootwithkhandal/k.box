@@ -3,9 +3,9 @@
 use crate::Event;
 use crate::account::Worker;
 use crate::queue::{Db, Queue};
-use hyperbox_core::contract::model::AccountId;
-use hyperbox_core::contract::source::DraftMirror;
-use hyperbox_core::contract::{Error, Result};
+use kbox_core::contract::model::AccountId;
+use kbox_core::contract::source::DraftMirror;
+use kbox_core::contract::{Error, Result};
 use rusqlite::params;
 
 impl Queue {
@@ -97,7 +97,7 @@ impl Worker {
                     .map(|draft| {
                         let mut bytes = format!("{}: {revision}\r\n", DraftMirror::REVISION_HEADER)
                             .into_bytes();
-                        bytes.extend(hyperbox_mime::build(
+                        bytes.extend(kbox_mime::build(
                             &draft,
                             pending.updated,
                             mirror.message_id(),

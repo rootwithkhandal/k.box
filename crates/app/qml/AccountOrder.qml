@@ -1,5 +1,5 @@
 import QtQuick
-import Hyperbox
+import KBox
 
 // Drag and keyboard reorder state for Settings › Accounts.
 //

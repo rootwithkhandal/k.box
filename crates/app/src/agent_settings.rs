@@ -86,12 +86,12 @@ use std::sync::Arc;
 
 use cxx_qt::{CxxQtThread, CxxQtType, Threading};
 use cxx_qt_lib::QString;
-use hyperbox_mcp::{Access, Kind};
+use kbox_mcp::{Access, Kind};
 use serde_json::{Value, json};
 
 use crate::agents::{AppHost, executable, hub, set_opener, set_window_caller};
 use crate::service::service;
-use hyperbox_mcp::Hub;
+use kbox_mcp::Hub;
 
 #[derive(Default)]
 pub struct AgentsRust {
@@ -104,7 +104,7 @@ pub struct AgentsRust {
 /// The state Settings shows, read off the GUI thread.
 fn snapshot(hub: &Hub<AppHost>) -> (bool, String, String) {
     let columns = hub.columns();
-    let names = hyperbox_mcp::Host::accounts(hub.host.as_ref());
+    let names = kbox_mcp::Host::accounts(hub.host.as_ref());
     let agents = hub.agents.list().unwrap_or_else(|e| {
         log::warn!("agents: the list did not load: {e}");
         Vec::new()
@@ -215,7 +215,7 @@ impl qobject::Agents {
         work: impl FnOnce(
             &Hub<AppHost>,
             &CxxQtThread<qobject::Agents>,
-        ) -> hyperbox_core::contract::Result<()>
+        ) -> kbox_core::contract::Result<()>
         + Send
         + 'static,
     ) {
@@ -263,7 +263,7 @@ impl qobject::Agents {
         let access = access.to_string();
         self.run(move |hub, _| {
             let access: Access = serde_json::from_str(&access).map_err(|_| {
-                hyperbox_core::contract::Error::Invalid("Could not read the access.".into())
+                kbox_core::contract::Error::Invalid("Could not read the access.".into())
             })?;
             hub.agents.set_access(agent as i64, &access)
         });
@@ -315,14 +315,17 @@ fn command_text(kind: &str, executable: &str, key: &str) -> String {
         executable.to_owned()
     };
     match kind {
-        "claude" | "codex" | "opencode" | "agy" => {
-            format!("{kind} mcp add hyperbox -- {quoted} mcp --key {key}")
+        "claude" => {
+            format!("{kind} mcp add -e KBOX_MCP_KEY={key} k.box -- {quoted} mcp")
         }
-        // As the board shows it: the arguments on one line.
+        "codex" | "opencode" | "agy" => {
+            format!("{kind} mcp add k.box -- {quoted} mcp --key {key}")
+        }
+        // Pass the key via env so it stays out of process argv listings.
         _ => {
             let text = |s: &str| serde_json::to_string(s).unwrap_or_default();
             format!(
-                "{{\n  \"mcpServers\": {{\n    \"hyperbox\": {{\n      \"command\": {},\n      \"args\": [\"mcp\", \"--key\", {}]\n    }}\n  }}\n}}",
+                "{{\n  \"mcpServers\": {{\n    \"k.box\": {{\n      \"command\": {},\n      \"args\": [\"mcp\"],\n      \"env\": {{\n        \"KBOX_MCP_KEY\": {}\n      }}\n    }}\n  }}\n}}",
                 text(executable),
                 text(key)
             )
@@ -337,34 +340,38 @@ mod tests {
     #[test]
     fn commands_name_the_binary_by_its_path_and_quote_spaces() {
         assert_eq!(
-            command_text("claude", "/usr/bin/hyperbox", "hbk_a"),
-            "claude mcp add hyperbox -- /usr/bin/hyperbox mcp --key hbk_a"
+            command_text("claude", "/usr/bin/kbox", "hbk_a"),
+            "claude mcp add -e KBOX_MCP_KEY=hbk_a k.box -- /usr/bin/kbox mcp"
         );
         assert_eq!(
             command_text(
                 "codex",
-                "/Applications/Hyperbox.app/Contents/MacOS/hyperbox",
+                "/Applications/KBox.app/Contents/MacOS/kbox",
                 "hbk_a"
             ),
-            "codex mcp add hyperbox -- /Applications/Hyperbox.app/Contents/MacOS/hyperbox mcp --key hbk_a"
+            "codex mcp add k.box -- /Applications/KBox.app/Contents/MacOS/kbox mcp --key hbk_a"
         );
         assert_eq!(
-            command_text("opencode", "/usr/bin/hyperbox", "hbk_a"),
-            "opencode mcp add hyperbox -- /usr/bin/hyperbox mcp --key hbk_a"
+            command_text("opencode", "/usr/bin/kbox", "hbk_a"),
+            "opencode mcp add k.box -- /usr/bin/kbox mcp --key hbk_a"
         );
         assert_eq!(
-            command_text("agy", "/usr/bin/hyperbox", "hbk_a"),
-            "agy mcp add hyperbox -- /usr/bin/hyperbox mcp --key hbk_a"
+            command_text("agy", "/usr/bin/kbox", "hbk_a"),
+            "agy mcp add k.box -- /usr/bin/kbox mcp --key hbk_a"
         );
         assert_eq!(
-            command_text("claude", "/home/me/Apps/Hyperbox x86_64.AppImage", "hbk_a"),
-            "claude mcp add hyperbox -- '/home/me/Apps/Hyperbox x86_64.AppImage' mcp --key hbk_a"
+            command_text("claude", "/home/me/Apps/KBox x86_64.AppImage", "hbk_a"),
+            "claude mcp add -e KBOX_MCP_KEY=hbk_a k.box -- '/home/me/Apps/KBox x86_64.AppImage' mcp"
         );
-        let other = command_text("other", "/usr/bin/hyperbox", "hbk_a");
+        let other = command_text("other", "/usr/bin/kbox", "hbk_a");
         let json: serde_json::Value = serde_json::from_str(&other).unwrap();
-        assert_eq!(json["mcpServers"]["hyperbox"]["args"][2], "hbk_a");
+        assert_eq!(json["mcpServers"]["k.box"]["args"], serde_json::json!(["mcp"]));
+        assert_eq!(
+            json["mcpServers"]["k.box"]["env"]["KBOX_MCP_KEY"],
+            "hbk_a"
+        );
         assert!(
-            other.contains("\"args\": [\"mcp\", \"--key\", \"hbk_a\"]"),
+            other.contains("\"args\": [\"mcp\"]") && other.contains("\"KBOX_MCP_KEY\": \"hbk_a\""),
             "{other}"
         );
     }

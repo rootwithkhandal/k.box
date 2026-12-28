@@ -1,5 +1,5 @@
 import QtQuick
-import Hyperbox
+import KBox
 import "../../../ui/tests/support"
 
 // Closing the actual app window flushes plain drafts without the Outbox quit warning.

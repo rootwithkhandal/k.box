@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=k.box
+Exec=kbox %u
+Icon=box.k.KBox
+Terminal=false
+Categories=Network;Email;
+MimeType=x-scheme-handler/mailto;x-scheme-handler/kbox;
+StartupNotify=true
+DBusActivatable=true
+Actions=compose;
+
+[Desktop Action compose]
+Name=Compose
+Exec=kbox --compose

@@ -1,9 +1,9 @@
-//! Makes a Hyperbox file from what is on this computer.
+//! Makes a k.box file from what is on this computer.
 
 use std::path::PathBuf;
 
-use hyperbox_core::contract::model::{AccountId, Timestamp};
-use hyperbox_migrate::file::{self, About, Part, Writer};
+use kbox_core::contract::model::{AccountId, Timestamp};
+use kbox_migrate::file::{self, About, Part, Writer};
 use serde_json::{Value, json};
 
 use super::{Failed, Stop, accounts, blocking, settings};
@@ -46,7 +46,7 @@ pub async fn export(
     blocking(move || {
         let about = About {
             exported_at: now,
-            app_version: hyperbox_core::version().to_owned(),
+            app_version: kbox_core::version().to_owned(),
             parts: wanted.parts,
         };
         let writer = Writer::create(&working, &about, wanted.password.as_deref())?;

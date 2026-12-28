@@ -1,6 +1,6 @@
 # Analytics gate
 
-The Cloudflare Worker behind `t.hyperbox.email` (docs/adr/0026). The app sends its usage events here in batches; the Worker keeps only what `src/schema.json` allows and passes them to PostHog (EU cloud, project "Hyperbox"). The IP address goes nowhere: the Worker reads only the country that Cloudflare found for the request.
+The Cloudflare Worker behind `t.k.box` (docs/adr/0026). The app sends its usage events here in batches; the Worker keeps only what `src/schema.json` allows and passes them to PostHog (EU cloud, project "k.box"). The IP address goes nowhere: the Worker reads only the country that Cloudflare found for the request.
 
 Zero dependencies, like the other services: TypeScript that `wrangler` bundles and that `node` (v23.6+) runs directly for the tests. No storage and no secrets: the PostHog project key in `wrangler.jsonc` is public (it can only send events).
 

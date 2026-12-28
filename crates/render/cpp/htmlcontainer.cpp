@@ -15,6 +15,8 @@
 
 namespace {
 
+constexpr qint64 kMaxImagePixels = 100'000'000;
+
 // `data:[<media>][;base64],<data>`: the bytes.
 QByteArray dataUrlBytes(const QString& url)
 {
@@ -229,7 +231,7 @@ void HtmlContainer::split_text(const char* text, const std::function<void(const 
 
 litehtml::pixel_t HtmlContainer::text_width(const char* text, litehtml::uint_ptr hFont)
 {
-    if (hFont == 0 || hFont > fonts.size()) return 0;
+    if (!text || hFont == 0 || hFont > fonts.size()) return 0;
     Font& font = fonts[hFont - 1];
     const QByteArray bytes = QByteArray::fromRawData(text, int(strlen(text)));
     const auto known = font.widths.constFind(bytes);
@@ -390,11 +392,16 @@ QSize HtmlContainer::imageSize(const QString& key)
     QBuffer header;
     header.setData(*bytes);
     QSize size = QImageReader(&header).size();
-    if (!size.isValid()) {
+    if (size.isValid() && qint64(size.width()) * size.height() > kMaxImagePixels) {
+        size = {};
+    } else if (!size.isValid()) {
         // A format that gives no size before it decodes.
         QBuffer whole;
         whole.setData(*bytes);
-        size = QImageReader(&whole).read().size();
+        const QSize decodedSize = QImageReader(&whole).read().size();
+        if (decodedSize.isValid() && qint64(decodedSize.width()) * decodedSize.height() <= kMaxImagePixels) {
+            size = decodedSize;
+        }
     }
     sizes.insert(key, size);
     return size;
@@ -415,6 +422,7 @@ void HtmlContainer::decodeDrawn(qreal scale, const QHash<QString, QImage>& decod
         const qreal factor = qMin<qreal>(1, qMax(it->width() / natural.width(), it->height() / natural.height()));
         const QSize target = factor < 1 ? QSize(qMax(1, qCeil(natural.width() * factor)), qMax(1, qCeil(natural.height() * factor)))
                                         : natural;
+        if (qint64(target.width()) * target.height() > kMaxImagePixels) continue;
         const auto kept = decoded.constFind(it.key());
         if (kept != decoded.constEnd() && kept->size() == target) {
             images.insert(it.key(), *kept);

@@ -27,10 +27,7 @@ jobs:
             })
             if (data.total_count > 0) return
             await github.rest.issues.createComment({ owner, repo, issue_number: pr.number, body: [
-              'Thank you for your work on Hyperbox.',
+              'Thank you for your work on k.box.',
               '',
-              'You can now claim the Contributor role in the [Hyperbox Discord](https://discord.gg/SWndJDP7tn):',
-              '',
-              '1. In Discord, open User Settings, then Connections, and add your GitHub account.',
-              '2. In the Hyperbox server, open the server menu, then Linked Roles, and pick Contributor.',
+              'For questions or feedback, visit https://kbox.khandal.tech or email contact@khandal.tech.',
             ].join('\n') })

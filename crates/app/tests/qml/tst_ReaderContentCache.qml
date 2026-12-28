@@ -1,5 +1,5 @@
 import QtQuick
-import Hyperbox
+import KBox
 import "../../../ui/tests/support"
 
 // Two readers of the same local fixture. An external flag change must not make the first

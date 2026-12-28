@@ -1,25 +1,25 @@
 //! Under the client: one request to the service and its answer. [`HttpWire`] sends it over
-//! HTTPS through `hyperbox-net` (rustls, same-origin redirects only, timeouts); the in-memory
+//! HTTPS through `kbox-net` (rustls, same-origin redirects only, timeouts); the in-memory
 //! [`crate::demo::DemoService`] answers it in the demo, the captures and the app's tests.
 
 use std::sync::Arc;
 
-use hyperbox_core::contract::BoxFuture;
-use hyperbox_net::http::retry_after;
-use hyperbox_net::{Budget, Http, Lane, Limiter, Transport};
+use kbox_core::contract::BoxFuture;
+use kbox_net::http::retry_after;
+use kbox_net::{Budget, Http, Lane, Limiter, Transport};
 use reqwest::header::{CONTENT_TYPE, HeaderMap};
 use reqwest::{Method, StatusCode};
 use url::Url;
 
 use crate::error::{Failure, Result};
 
-/// The service the app talks to when `HYPERBOX_BOOKING_URL` is not set: `book.<domain>`, the
+/// The service the app talks to when `KBOX_BOOKING_URL` is not set: `book.<domain>`, the
 /// Worker's custom domain. Its workers.dev address stays on for builds made before the domain.
-pub const DEFAULT_URL: &str = concat!("https://book.", env!("HYPERBOX_DOMAIN"));
+pub const DEFAULT_URL: &str = concat!("https://book.", env!("KBOX_DOMAIN"));
 
-/// The base URL: `HYPERBOX_BOOKING_URL`, else [`DEFAULT_URL`].
+/// The base URL: `KBOX_BOOKING_URL`, else [`DEFAULT_URL`].
 pub fn base_url() -> String {
-    std::env::var("HYPERBOX_BOOKING_URL")
+    std::env::var("KBOX_BOOKING_URL")
         .ok()
         .map(|v| v.trim().trim_end_matches('/').to_owned())
         .filter(|v| !v.is_empty())
@@ -27,7 +27,7 @@ pub fn base_url() -> String {
 }
 
 /// The host and path that booking links start with, without the scheme
-/// (`book.hyperbox.email`).
+/// (`book.k.box`).
 pub fn link_base(url: &str) -> String {
     url.trim_end_matches('/')
         .trim_start_matches("https://")
@@ -101,13 +101,14 @@ impl HttpWire {
     }
 
     /// A local test server without TLS: only for tests.
+    #[cfg(test)]
     pub fn insecure_for_tests(base: &str) -> Result<Self> {
         Self::build(base, false)
     }
 
     fn build(base: &str, https_only: bool) -> Result<Self> {
         let invalid = || {
-            Failure::new(hyperbox_core::contract::Error::Invalid(
+            Failure::new(kbox_core::contract::Error::Invalid(
                 "The booking service address is not valid.".into(),
             ))
         };
@@ -144,8 +145,8 @@ impl HttpWire {
             .send_limited(builder, None, MAX_ANSWER)
             .await
             .map_err(|e| match e {
-                Transport::Invalid(_) => Failure::new(hyperbox_core::contract::Error::Rejected(
-                    "Hyperbox could not make this booking request.".into(),
+                Transport::Invalid(_) => Failure::new(kbox_core::contract::Error::Rejected(
+                    "k.box could not make this booking request.".into(),
                 )),
                 Transport::Offline(_) | Transport::Cut { .. } => Failure::unreachable(),
             })?;

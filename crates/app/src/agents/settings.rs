@@ -2,10 +2,10 @@
 //! that keeps the contrast rules, and signature and snippet text in the composer editor's simple
 //! HTML only. Untrusted input: every function returns an error text, never panics.
 
-use hyperbox_core::contract::{Error, Result};
-use hyperbox_mcp::host::{SnippetChange, SnippetInput, ThemeInput};
-use hyperbox_tokens::color::Oklch;
-use hyperbox_tokens::theme::{self, Seed, Theme};
+use kbox_core::contract::{Error, Result};
+use kbox_mcp::host::{SnippetChange, SnippetInput, ThemeInput};
+use kbox_tokens::color::Oklch;
+use kbox_tokens::theme::{self, Seed, Theme};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -65,7 +65,7 @@ fn seed(value: &Value, version: &str, known: &[String]) -> Result<Seed> {
                 if !known.iter().any(|k| k == name) {
                     let name: String = name.chars().take(40).collect();
                     return Err(invalid(format!(
-                        "{name} is not a color of Hyperbox's themes."
+                        "{name} is not a color of k.box's themes."
                     )));
                 }
                 let text = value
@@ -126,8 +126,8 @@ pub(crate) fn theme_from(
             .map(String::as_str)
             .collect();
         return Err(invalid(format!(
-            "The theme breaks Hyperbox's contrast rules (text keeps 7:1): {}. Change those \
-             colors, or leave them out: Hyperbox makes them from the accent and neutral.",
+            "The theme breaks k.box's contrast rules (text keeps 7:1): {}. Change those \
+             colors, or leave them out: k.box makes them from the accent and neutral.",
             shown.join("; ")
         )));
     }

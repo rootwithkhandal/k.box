@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 
 use base64::Engine;
-use hyperbox_signature::{
+use kbox_signature::{
     Design, IMAGE_HOST, Icons, LinkKind, LinkStyle, Paper, Policy, RemoteImages, Rgb, Signature,
     escape_html, icon_png, kind_of, render, sanitize,
 };
@@ -103,7 +103,7 @@ fn page(body: &str) -> String {
     format!("<html><body style=\"margin:0\">{body}</body></html>")
 }
 
-/// The person's own HTML keeps the images of any `https:` address; a design made by Hyperbox or
+/// The person's own HTML keeps the images of any `https:` address; a design made by k.box or
 /// AI has its images on the image host.
 pub fn policy(design: Design) -> Policy {
     Policy {
@@ -201,7 +201,7 @@ pub fn pretty(html: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use hyperbox_signature::{Builtin, Fields, Link, Logo, LogoSize};
+    use kbox_signature::{Builtin, Fields, Link, Logo, LogoSize};
 
     fn sig() -> Signature {
         Signature::builtin(
@@ -249,7 +249,7 @@ mod tests {
     #[test]
     fn hosted_urls_are_the_hosts_names() {
         let url = hosted_url(b"abc", "png");
-        assert!(hyperbox_signature::is_hosted_image(&url), "{url}");
+        assert!(kbox_signature::is_hosted_image(&url), "{url}");
     }
 
     #[test]

@@ -1,8 +1,8 @@
-// env: HYPERBOX_DEMO_STATE=fix-outlook
+// env: KBOX_DEMO_STATE=fix-outlook
 import QtQuick
 import QtTest
-import Hyperbox
-import Hyperbox.Ui
+import KBox
+import KBox.Ui
 import "../../../ui/tests/support"
 import "../../../ui/tests/support/reveal.js" as Scroll
 

@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use hyperbox_caldav::{Credentials, Discovery, Found, Net, Quirks, Service, Step};
-use hyperbox_conformance::caldav::{Collection, DavState, FakeCalDav, credentials};
-use hyperbox_core::contract::Error;
+use kbox_caldav::{Credentials, Discovery, Found, Net, Quirks, Service, Step};
+use kbox_conformance::caldav::{Collection, DavState, FakeCalDav, credentials};
+use kbox_core::contract::Error;
 
 use crate::discover;
 

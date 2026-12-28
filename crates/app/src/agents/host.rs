@@ -4,20 +4,20 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, PoisonError};
 
-use hyperbox_core::contract::calendar::{GuestStatus, Role, When};
-use hyperbox_core::contract::model::{
+use kbox_core::contract::calendar::{GuestStatus, Role, When};
+use kbox_core::contract::model::{
     AccountId, Address, AttachmentInfo, FolderId, MessageId, ThreadId, ThreadRow, Timestamp,
 };
-use hyperbox_core::contract::query::{self, Clause, Query, Term};
-use hyperbox_core::contract::source::Priority;
-use hyperbox_core::contract::store::{Page, Store};
-use hyperbox_core::contract::{Error, Result};
-use hyperbox_mcp::Id;
-use hyperbox_mcp::host::{
+use kbox_core::contract::query::{self, Clause, Query, Term};
+use kbox_core::contract::source::Priority;
+use kbox_core::contract::store::{Page, Store};
+use kbox_core::contract::{Error, Result};
+use kbox_mcp::Id;
+use kbox_mcp::host::{
     AccountInfo, DraftInput, EventEdit, EventInput, Host, Organize, SignatureInput, SnippetChange,
     Stored, ThemeInput, Written,
 };
-use hyperbox_sync::DiscardedEditor;
+use kbox_sync::DiscardedEditor;
 use serde_json::{Value, json};
 
 use super::settings::{self as agent_settings, SnippetUndo};
@@ -113,14 +113,14 @@ pub struct AppHost {
     /// The Accounts that have a calendar (from the calendar store), refreshed on each calendar
     /// read.
     calendars: Mutex<HashSet<i64>>,
-    /// The files of drafts that an agent deleted, for their undo while Hyperbox runs.
+    /// The files of drafts that an agent deleted, for their undo while k.box runs.
     discarded: Mutex<HashMap<String, DiscardedEditor>>,
     /// One read-and-write of the snippet list or a theme file at a time.
     settings: tokio::sync::Mutex<()>,
 }
 
 fn now_ms() -> i64 {
-    hyperbox_mcp::agents::now_ms()
+    kbox_mcp::agents::now_ms()
 }
 
 /// RFC 3339 in the person's time zone.
@@ -200,13 +200,13 @@ fn fold_quotes(text: &str) -> String {
     out.join("\n")
 }
 
-fn summary_text(body: &hyperbox_core::contract::model::MessageBody) -> Option<String> {
+fn summary_text(body: &kbox_core::contract::model::MessageBody) -> Option<String> {
     if body.missing {
         return None;
     }
     match (&body.text, &body.html) {
         (Some(text), _) if !text.trim().is_empty() => Some(text.replace("\r\n", "\n")),
-        (_, Some(html)) => Some(hyperbox_store::html_to_plain(html)),
+        (_, Some(html)) => Some(kbox_store::html_to_plain(html)),
         _ => Some(String::new()),
     }
 }
@@ -226,7 +226,7 @@ impl AppHost {
         }
     }
 
-    async fn calendar(&self, id: i64) -> Result<hyperbox_store::calendar::Calendar> {
+    async fn calendar(&self, id: i64) -> Result<kbox_store::calendar::Calendar> {
         self.s()
             .calendar_read(move |store| {
                 store
@@ -238,7 +238,7 @@ impl AppHost {
             .await
     }
 
-    async fn event(&self, id: i64) -> Result<hyperbox_store::calendar::CalendarEvent> {
+    async fn event(&self, id: i64) -> Result<kbox_store::calendar::CalendarEvent> {
         self.s()
             .calendar_read(move |store| store.calendar_event(id))
             .await
@@ -367,13 +367,13 @@ impl AppHost {
             .into_iter()
             .zip(before.into_iter().chain(std::iter::repeat(Value::Null)))
             .map(|((c, n, _), raw)| {
-                let value = hyperbox_mcp::settings::stored_form(&c, &n, &raw);
+                let value = kbox_mcp::settings::stored_form(&c, &n, &raw);
                 (c, n, value)
             })
             .collect())
     }
 
-    /// A theme that goes stops being in use: Hyperbox's own theme takes its place, as when the
+    /// A theme that goes stops being in use: k.box's own theme takes its place, as when the
     /// person deletes it in Settings. The settings before, for an undo.
     async fn stop_using(&self, id: &str) -> Result<Vec<(String, String, Value)>> {
         let keys = [
@@ -383,7 +383,7 @@ impl AppHost {
         let now = self.read_raw(&keys).await?;
         let mut changes = Vec::new();
         if now[0] == id {
-            changes.push(("appearance".into(), "theme".into(), json!("hyperbox")));
+            changes.push(("appearance".into(), "theme".into(), json!("kbox")));
         }
         if now.get(1).is_some_and(|v| v == id) {
             changes.push(("appearance".into(), "themeLight".into(), json!("")));
@@ -424,7 +424,7 @@ impl AppHost {
         } = event.when
         else {
             return Err(Error::Invalid(
-                "Hyperbox can change the times of timed events only. Ask the person to change \
+                "k.box can change the times of timed events only. Ask the person to change \
                  an all-day event."
                     .into(),
             ));
@@ -470,7 +470,7 @@ impl AppHost {
 
 /// Runs file and theme work off the async threads.
 async fn blocking<T: Send + 'static>(
-    work: impl FnOnce() -> std::result::Result<T, hyperbox_tokens::Error> + Send + 'static,
+    work: impl FnOnce() -> std::result::Result<T, kbox_tokens::Error> + Send + 'static,
 ) -> Result<T> {
     tokio::task::spawn_blocking(work)
         .await
@@ -574,10 +574,10 @@ impl Host for AppHost {
             .filter_map(|id| s.account(*id))
             .map(|a| {
                 let state = match states.get(&a.id) {
-                    Some(hyperbox_sync::AccountState::Idle) => "synced",
-                    Some(hyperbox_sync::AccountState::Syncing) => "syncing",
-                    Some(hyperbox_sync::AccountState::Offline(_)) => "offline",
-                    Some(hyperbox_sync::AccountState::SignInNeeded) => "needs sign-in in Hyperbox",
+                    Some(kbox_sync::AccountState::Idle) => "synced",
+                    Some(kbox_sync::AccountState::Syncing) => "syncing",
+                    Some(kbox_sync::AccountState::Offline(_)) => "offline",
+                    Some(kbox_sync::AccountState::SignInNeeded) => "needs sign-in in k.box",
                     Some(_) => "not syncing",
                     None => "not syncing",
                 };
@@ -770,7 +770,7 @@ impl Host for AppHost {
                         }
                     }
                 }
-                Ok(hyperbox_store::correspondents_in(&messages, &own_copy, now))
+                Ok(kbox_store::correspondents_in(&messages, &own_copy, now))
             })
             .await?;
         let contacts = Contacts::new(&mail, &[], &own);
@@ -797,7 +797,7 @@ impl Host for AppHost {
             let bytes = s.engine.attachment(MessageId(message), &part).await?;
             let text = String::from_utf8_lossy(&bytes).into_owned();
             if mime == "text/html" {
-                hyperbox_store::html_to_plain(&text)
+                kbox_store::html_to_plain(&text)
             } else {
                 text
             }
@@ -816,9 +816,9 @@ impl Host for AppHost {
         if text.trim().is_empty() {
             result["text"] = Value::Null;
             result["note"] = json!(if pdf {
-                "The PDF has no text Hyperbox can read: it is a scan or it is locked."
+                "The PDF has no text k.box can read: it is a scan or it is locked."
             } else {
-                "Hyperbox gives the text of text types and PDFs only."
+                "k.box gives the text of text types and PDFs only."
             });
             return Ok(result);
         }
@@ -838,14 +838,14 @@ impl Host for AppHost {
         let info = attachment_info(s, message, &part).await?;
         if attachment_files::runs_code(&info.name) {
             return Err(Error::Rejected(format!(
-                "{} runs code when it opens, so Hyperbox does not save it for an agent. Tell \
-                 the person to save it in Hyperbox.",
+                "{} runs code when it opens, so k.box does not save it for an agent. Tell \
+                 the person to save it in k.box.",
                 attachment_files::safe_name(&info.name)
             )));
         }
         let downloads = attachment_files::download_dir()
             .ok_or_else(|| Error::Invalid("This computer has no Downloads folder.".into()))?;
-        let mut dir = downloads.join("Hyperbox");
+        let mut dir = downloads.join("k.box");
         if let Some(folder) = folder.as_deref().filter(|f| !f.trim().is_empty()) {
             dir.push(attachment_files::safe_name(folder));
         }
@@ -960,7 +960,7 @@ impl Host for AppHost {
         let subject = state["subject"].as_str().unwrap_or_default().to_owned();
         self.save_draft(key.clone(), 1, state, None).await?;
         Ok(Written {
-            result: json!({"draft": format!("drf_{key}"), "note": "Saved in Drafts. Nothing was sent: the person sends it from Hyperbox."}),
+            result: json!({"draft": format!("drf_{key}"), "note": "Saved in Drafts. Nothing was sent: the person sends it from k.box."}),
             undo: None,
             title: Some(subject),
         })
@@ -1034,7 +1034,7 @@ impl Host for AppHost {
                 ))
             })
             .await?;
-        let allowed: HashMap<i64, &hyperbox_store::calendar::Calendar> = calendars
+        let allowed: HashMap<i64, &kbox_store::calendar::Calendar> = calendars
             .iter()
             .filter(|c| accounts.contains(&c.account))
             .map(|c| (c.id, c))
@@ -1113,7 +1113,7 @@ impl Host for AppHost {
             .iter()
             .filter(|(_, e)| allowed.contains(&e.calendar) && !e.details.cancelled)
             .filter(|(_, e)| {
-                e.details.response != Some(hyperbox_core::contract::calendar::Rsvp::No)
+                e.details.response != Some(kbox_core::contract::calendar::Rsvp::No)
             })
             .filter_map(|(_, e)| match e.when {
                 When::Timed { start, end, .. } => Some((start.max(start_ms), end.min(end_ms))),
@@ -1175,7 +1175,7 @@ impl Host for AppHost {
                 .await?
         };
         Ok(Written {
-            result: json!({"event": found.map(|id| Id::Event(id).to_string()), "note": "Hyperbox adds it to the calendar now and to the server when the account is online."}),
+            result: json!({"event": found.map(|id| Id::Event(id).to_string()), "note": "k.box adds it to the calendar now and to the server when the account is online."}),
             undo: one_step(Step::EventDelete { calendar, uid }),
             title: Some(input.title.trim().to_owned()),
         })
@@ -1225,7 +1225,7 @@ impl Host for AppHost {
             Id::Event(n) => ("event", -1, n.to_string()),
             _ => {
                 return Err(Error::Invalid(
-                    "Hyperbox can show a thread, a draft or an event.".into(),
+                    "k.box can show a thread, a draft or an event.".into(),
                 ));
             }
         };
@@ -1402,11 +1402,11 @@ impl Host for AppHost {
         };
         if !removed {
             let used = if before.is_none() {
-                hyperbox_analytics::Feature::SignatureCreate
+                kbox_analytics::Feature::SignatureCreate
             } else {
-                hyperbox_analytics::Feature::SignatureEdit
+                kbox_analytics::Feature::SignatureEdit
             };
-            crate::analytics::used(used, hyperbox_analytics::Via::Agent);
+            crate::analytics::used(used, kbox_analytics::Via::Agent);
         }
         let after = s.account(account);
         let text = after
@@ -1446,18 +1446,18 @@ impl Host for AppHost {
 
     /// Counted per minute: an agent can call in bursts. Only the kind, the tool's name from a
     /// closed list and the outcome go.
-    fn called(&self, agent: hyperbox_mcp::Kind, tool: &str, outcome: hyperbox_mcp::CallOutcome) {
-        hyperbox_analytics::count(agent_call(agent, tool, outcome));
+    fn called(&self, agent: kbox_mcp::Kind, tool: &str, outcome: kbox_mcp::CallOutcome) {
+        kbox_analytics::count(agent_call(agent, tool, outcome));
     }
 }
 
 fn agent_call(
-    agent: hyperbox_mcp::Kind,
+    agent: kbox_mcp::Kind,
     tool: &str,
-    outcome: hyperbox_mcp::CallOutcome,
-) -> hyperbox_analytics::Count {
-    use hyperbox_analytics::{AgentKind, AgentTool, CallOutcome, Count};
-    use hyperbox_mcp::{CallOutcome as O, Kind};
+    outcome: kbox_mcp::CallOutcome,
+) -> kbox_analytics::Count {
+    use kbox_analytics::{AgentKind, AgentTool, CallOutcome, Count};
+    use kbox_mcp::{CallOutcome as O, Kind};
     Count::AgentCall {
         agent: match agent {
             Kind::Claude => AgentKind::Claude,
@@ -1479,7 +1479,7 @@ fn agent_call(
 
 /// Builds the initial editor state for a new agent draft, including the sender's signature block
 /// when enabled for new mail.
-fn new_draft_state(account: &hyperbox_core::contract::model::Account, input: &DraftInput) -> Value {
+fn new_draft_state(account: &kbox_core::contract::model::Account, input: &DraftInput) -> Value {
     let mut state = serde_json::to_value(Start::new_message()).unwrap_or_default();
     state["account"] = json!(account.id.0);
     state["from"] = json!(account.address);
@@ -1491,10 +1491,10 @@ fn new_draft_state(account: &hyperbox_core::contract::model::Account, input: &Dr
 /// Builds the initial editor state for an agent reply or forward draft, including the reply
 /// address's signature block when enabled for replies and forwards.
 fn message_draft_state(
-    account: &hyperbox_core::contract::model::Account,
+    account: &kbox_core::contract::model::Account,
     thread: ThreadId,
-    meta: &hyperbox_core::contract::model::MessageMeta,
-    body: &hyperbox_core::contract::model::MessageBody,
+    meta: &kbox_core::contract::model::MessageMeta,
+    body: &kbox_core::contract::model::MessageBody,
     kind: Kind,
     own: &[&str],
     input: &DraftInput,
@@ -1520,7 +1520,7 @@ fn message_draft_state(
 
 fn finish_draft_state(
     mut state: Value,
-    account: &hyperbox_core::contract::model::Account,
+    account: &kbox_core::contract::model::Account,
     from: &str,
     kind: Kind,
     input: &DraftInput,
@@ -1568,13 +1568,13 @@ mod tests {
     /// A new MCP tool must be in the usage data's closed list, or its calls go with no name.
     #[test]
     fn every_tool_has_a_usage_name() {
-        for tool in hyperbox_mcp::tools::all() {
+        for tool in kbox_mcp::tools::all() {
             let count = agent_call(
-                hyperbox_mcp::Kind::Codex,
+                kbox_mcp::Kind::Codex,
                 tool.name,
-                hyperbox_mcp::CallOutcome::Ok,
+                kbox_mcp::CallOutcome::Ok,
             );
-            let hyperbox_analytics::Count::AgentCall { tool: named, .. } = count else {
+            let kbox_analytics::Count::AgentCall { tool: named, .. } = count else {
                 unreachable!()
             };
             assert_eq!(
@@ -1585,21 +1585,21 @@ mod tests {
             );
         }
         assert_eq!(
-            hyperbox_mcp::tools::all().len(),
-            hyperbox_analytics::AgentTool::ALL.len(),
+            kbox_mcp::tools::all().len(),
+            kbox_analytics::AgentTool::ALL.len(),
             "AgentTool names a tool that is gone"
         );
     }
 
     /// Settings › AI's models are the usage data's list: a new model must be added to
-    /// `hyperbox_analytics::Setting::AiModel` (and the Worker's schema), or it goes as `other`.
+    /// `kbox_analytics::Setting::AiModel` (and the Worker's schema), or it goes as `other`.
     #[test]
     fn every_ai_model_has_a_usage_name() {
-        let hyperbox_analytics::Rule::Choice(names) = hyperbox_analytics::Setting::AiModel.rule()
+        let kbox_analytics::Rule::Choice(names) = kbox_analytics::Setting::AiModel.rule()
         else {
             unreachable!()
         };
-        for backend in hyperbox_ai::AiBackend::ALL {
+        for backend in kbox_ai::AiBackend::ALL {
             for model in backend.models() {
                 let id = model.id.unwrap_or("default");
                 assert!(names.contains(&id), "add {id} to the ai_model setting");
@@ -1653,8 +1653,8 @@ mod tests {
     /// The mail an agent may read is behind a lot of newer mail that it may not.
     #[test]
     fn a_search_reads_past_the_mail_of_the_other_accounts() {
-        use hyperbox_core::contract::model::{Flags, MessageBody, MessageMeta};
-        let mut store = hyperbox_store::SqliteStore::in_memory().unwrap();
+        use kbox_core::contract::model::{Flags, MessageBody, MessageMeta};
+        let mut store = kbox_store::SqliteStore::in_memory().unwrap();
         let mut add = |address: &str| {
             let account = crate::service::gmail_api_account(address, "Gmail", 1);
             store.add_account(&account).unwrap()
@@ -1724,7 +1724,7 @@ mod tests {
 
     #[test]
     fn create_draft_includes_signature_for_new_and_reply_and_respects_switches() {
-        use hyperbox_core::contract::model::{Flags, Identity, MessageBody, MessageMeta};
+        use kbox_core::contract::model::{Flags, Identity, MessageBody, MessageMeta};
         use serde::Deserialize;
 
         let mut account = crate::service::gmail_api_account("me@example.com", "Gmail", 1);
@@ -1737,9 +1737,9 @@ mod tests {
         }];
 
         // Designed signature on the primary address: forNew on, forReplies off.
-        let mut sig = hyperbox_signature::Signature::builtin(
-            hyperbox_signature::Builtin::Plain,
-            hyperbox_signature::Fields {
+        let mut sig = kbox_signature::Signature::builtin(
+            kbox_signature::Builtin::Plain,
+            kbox_signature::Fields {
                 name: "Lina Haddad".into(),
                 company: "Acme".into(),
                 ..Default::default()

@@ -1,7 +1,7 @@
 //! The images of an AI design beyond the logo (docs/adr/0025). The answer names each one in its
 //! `images` list (an SVG the AI drew, a file it saved in its run folder, a website whose logo it
 //! wants, or a public `https:` address), and the HTML refers to it
-//! as `src="hb-image:<id>"`. Hyperbox draws or fetches each one, checks it as it checks a logo,
+//! as `src="hb-image:<id>"`. k.box draws or fetches each one, checks it as it checks a logo,
 //! and gives it its image host address (the SHA-256 of its bytes): the mail never loads an image
 //! from anywhere else. An image that cannot be made goes from the HTML.
 
@@ -100,7 +100,7 @@ pub async fn resolve(answer: &mut Value, workspace: Option<&Path>, remote: &[Str
     let made = tokio::time::timeout(LIMIT, make_all(asks, workspace, &mut notes))
         .await
         .unwrap_or_else(|_| {
-            notes.push("The images took longer than 30 s; Hyperbox used none of them.".into());
+            notes.push("The images took longer than 30 s; k.box used none of them.".into());
             BTreeMap::new()
         });
     if let Some(html) = answer.get("html").and_then(Value::as_str) {
@@ -188,18 +188,18 @@ async fn from_site(site: &str) -> Result<Vec<u8>, String> {
     crate::site::look(&domain)
         .await
         .logo
-        .ok_or_else(|| "the website shows no logo Hyperbox can use".into())
+        .ok_or_else(|| "the website shows no logo k.box can use".into())
 }
 
 /// A public image: `https:` only, redirects only on its own host, at most 1 MiB; an SVG is
 /// drawn as a PNG.
 async fn fetch_image(url: &str) -> Result<Vec<u8>, String> {
     let url = Url::parse(url).map_err(|_| "the address is not valid".to_owned())?;
-    if url.scheme() != "https" {
-        return Err("only https: addresses are fetched".into());
+    if !kbox_net::public_http::allowed_hop(&url) {
+        return Err("only public https: addresses are fetched".into());
     }
     let host = url.host_str().ok_or("the address has no host")?.to_owned();
-    let client = client(&host, true).ok_or("Hyperbox could not start the download")?;
+    let client = client(&host, true).ok_or("k.box could not start the download")?;
     let (bytes, _) = fetch(&client, url, MAX_IMAGE_BYTES, false).await?;
     raster_or_drawn(bytes)
 }
@@ -350,6 +350,7 @@ mod tests {
         std::fs::create_dir_all(&folder).unwrap();
         std::fs::write(folder.join("mark.svg"), DOT).unwrap();
         std::fs::write(folder.join("big.png"), vec![0u8; MAX_IMAGE_BYTES + 1]).unwrap();
+        #[cfg(unix)]
         std::os::unix::fs::symlink("/etc/hostname", folder.join("link.png")).unwrap();
         let ask = |id: &str, file: &str| json!({"id": id, "alt": id, "svg": null, "url": null, "site": null, "file": file});
         let mut answer = json!({
@@ -366,6 +367,7 @@ mod tests {
             "{notes}"
         );
         assert!(notes.contains("plain name"), "{notes}");
+        #[cfg(unix)]
         assert!(notes.contains("not a plain file"), "{notes}");
         assert!(notes.contains("larger than 1 MB"), "{notes}");
         assert!(notes.contains("not there"), "{notes}");

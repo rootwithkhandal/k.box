@@ -1,63 +1,59 @@
 # Report a bug
 
-Thank you for your report. This page tells you what to put in it, where Hyperbox keeps its log and crash files, and what to remove from them before you attach them.
+Thank you for reporting a bug. Issues are public, so remove personal data before you attach files.
 
-Open the report on [GitHub](https://github.com/daedlock/hyperbox/issues/new?template=bug_report.yml), or use **Settings → About → Report a problem**: then the form already has your version, install type and system. Issues are public: everybody can read what you attach.
+Open a report in the project issue tracker, or use **Settings → About → Report a problem** to prefill your version, install type, and system. (The upstream tracker is [daedlock/hyperbox](https://github.com/daedlock/hyperbox/issues/new?template=bug_report.yml); for k.box fork issues, contact `contact@khandal.tech`.)
 
-## What to tell us
+## Include in your report
 
-- The Hyperbox version. Open **Settings → About**. The first line of the log also shows it.
-- How you installed Hyperbox: the AppImage (the install script or a download), the AUR package `hyperbox-bin`, the macOS DMG, the Windows installer, or a source build.
-- Your system and its version: your distribution and your desktop (for example, Fedora 43 and GNOME on Wayland), your macOS version, or your Windows version.
-- The type of the account: Gmail, Microsoft (Outlook or Microsoft 365), Fastmail, iCloud, Yahoo, Proton Mail Bridge, or another IMAP server. Do not give the address.
-- The steps that cause the problem, what you expected, and what Hyperbox did.
+- **Version:** from **Settings → About** or the first line of the log.
+- **Install type:** AppImage, AUR (`kbox-bin`), macOS DMG, Windows installer, or source build.
+- **System:** OS version and desktop (for example, Fedora 43 with GNOME on Wayland, macOS version, or Windows version).
+- **Account type:** Gmail, Microsoft, Fastmail, iCloud, Yahoo, Proton Mail Bridge, or another IMAP server. Do not include the email address.
+- **Steps:** what you did, what you expected, and what happened.
 
-## Where the files are
-
-Each profile has its own folder. The release app (the AppImage, the AUR package, the macOS app, the Windows app, a release build) and a debug build (the Devel profile) never share files.
+## Log and crash files
 
 | Profile | Folder |
 | --- | --- |
-| Release app | `~/.hyperbox/logs/` (on Windows: `%USERPROFILE%\.hyperbox\logs\`) |
-| Debug build (Devel profile) | `~/.hyperbox-devel/logs/` |
-| `HYPERBOX_HOME` is set | `$HYPERBOX_HOME/logs/` |
+| Release app | `~/.kbox/logs/` (Windows: `%USERPROFILE%\.kbox\logs\`) |
+| Debug build (Devel) | `~/.kbox-devel/logs/` |
+| Custom `KBOX_HOME` | `$KBOX_HOME/logs/` |
 
-The folder holds these files:
+Files in that folder:
 
-- `hyperbox.log`: the log of the current and the last starts. At 1 MiB it becomes `hyperbox.log.1`, and Hyperbox keeps 3 old files (`hyperbox.log.1` to `hyperbox.log.3`).
-- `crash-<date>-<time>.txt`: one crash report for each panic, with the message, the place in the code, a backtrace, the version and your system. Hyperbox keeps the 5 newest reports. When Hyperbox stopped suddenly, attach the newest report.
-- `hang-<date>-<time>.txt`: one hang report each time the window did not answer for 5 seconds, with the version, your system, the stack of the window's thread and the state of each thread. When the window answers again, the report says after how long. Hyperbox keeps the 5 newest reports. When Hyperbox froze, attach the newest report.
-- `native-<number>.txt`: the stack of a crash in the C++ parts (Qt), when Hyperbox ended with a signal such as a segmentation fault (on Windows: an unhandled exception). The log at the next start shows it frame by frame. When Hyperbox stopped suddenly and no `crash-` report is new, attach the newest one.
-- The `.stack` and `modules-<number>.txt` files hold the same stacks as addresses and the list of loaded libraries; they hold no mail data.
+- `kbox.log`: current and recent runs (rotates at 1 MiB; keeps `kbox.log.1` to `kbox.log.3`).
+- `crash-<date>-<time>.txt`: Rust panic reports with backtrace (keeps 5 newest).
+- `hang-<date>-<time>.txt`: UI freeze reports after 5 seconds without a response (keeps 5 newest).
+- `native-<number>.txt`: C++/Qt crash reports (signals on Unix, unhandled exceptions on Windows).
+- `.stack` and `modules-<number>.txt`: raw stack addresses and loaded library names (no mail data).
 
-The log also has the messages of Qt, of the QML user interface and of the mail reader's web engine (their lines show `qt:`).
+Qt, QML, and mail reader messages appear with `qt:`. Lines also go to stderr; on Linux desktops, run `journalctl --user -b | grep -i kbox`.
 
-Hyperbox also writes each log line to stderr. On Linux, when your desktop starts Hyperbox, these lines go to the journal: `journalctl --user -b | grep -i hyperbox`.
+## Enable debug logging
 
-## Get more detail
-
-The `RUST_LOG` environment variable sets how much Hyperbox logs. The default is `info`.
-
-1. Quit Hyperbox fully: press Ctrl+Q, or use **Quit Hyperbox** in the tray menu. Closing the window is not sufficient, because Hyperbox continues to run in the background, and a new start only opens the running copy.
-2. Start Hyperbox from a terminal with more logging:
+1. Quit k.box completely (<kbd>Ctrl</kbd>+<kbd>Q</kbd> or **Quit k.box** in the tray menu). Closing the window leaves it running.
+2. Start it from a terminal:
 
    ```sh
-   RUST_LOG=debug hyperbox
+   RUST_LOG=debug kbox
    ```
 
-   For the AppImage, use the path of the file, for example `RUST_LOG=debug ~/Applications/Hyperbox.AppImage`. On Windows, in PowerShell: `$env:RUST_LOG="debug"; & "$env:LOCALAPPDATA\Hyperbox\current\hyperbox.exe"`. For a source build, use `RUST_LOG=debug python3 tools/hb.py run`.
-3. Do the steps that cause the problem again.
-4. Quit Hyperbox and attach `hyperbox.log`.
+   - AppImage: `RUST_LOG=debug ~/Applications/KBox.AppImage`
+   - Windows (PowerShell): `$env:RUST_LOG="debug"; & "$env:LOCALAPPDATA\k.box\current\kbox.exe"`
+   - Source build: `RUST_LOG=debug python3 tools/hb.py run`
+3. Reproduce the bug, quit k.box, and attach `kbox.log`.
 
-To get more detail from one part only, give its crate, for example `RUST_LOG=info,hyperbox_sync=debug`. `RUST_LOG=info,qt=debug` adds Qt's debug lines. `HYPERBOX_DEBUG_NOTIFY=1` logs each decision about desktop notifications.
+Useful filters:
+
+- One crate: `RUST_LOG=info,kbox_sync=debug`
+- Qt debug lines: `RUST_LOG=info,qt=debug`
+- Notification decisions: `KBOX_DEBUG_NOTIFY=1`
 
 ## Remove personal data first
 
-Before Hyperbox writes a line, it removes mail addresses, the path and query of web addresses, passwords and tokens after their names, long server ids, and your home folder (it shows `~`). This does not find everything. Read each file before you attach it, and remove:
+k.box automatically strips email addresses, URL paths and queries, passwords/tokens after key names, long server IDs, and your home folder (`~`). Still read every file before uploading and replace anything sensitive with `<removed>`:
 
-- names of people, and the names of your folders, labels and calendars;
-- subjects or parts of messages, if an error shows them;
-- the name of your company's mail server, if you do not want to show it;
-- anything else that you do not want to make public.
-
-Replace a removed value with a word such as `<removed>`, so that we can see that a value was there.
+- people, folder, label, and calendar names;
+- message subjects or bodies shown in errors;
+- private or company mail server hostnames.

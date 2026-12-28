@@ -114,23 +114,57 @@ pub(crate) fn args(task: &Task, schema: &str, strict_mcp: bool) -> Vec<OsString>
         // No built-in tool: no file reads, no commands, no web.
         args.extend(["--tools".into(), String::new()]);
     }
+    let mut disallowed: Vec<&str> = Vec::new();
     if strict_mcp {
         // Only servers from --mcp-config load, and there are none.
         args.push("--strict-mcp-config".into());
     } else {
         // An administrator's servers still connect; their tools are denied.
-        args.extend(["--disallowedTools".into(), "mcp__*".into()]);
+        disallowed.push("mcp__*");
     }
+    if task.workspace.is_some() {
+        disallowed.extend(["Agent", "Task", "NotebookEdit"]);
+    }
+    if !disallowed.is_empty() {
+        args.extend(["--disallowedTools".into(), disallowed.join(",")]);
+    }
+    let settings = if task.workspace.is_some() {
+        serde_json::json!({
+            "disableAllHooks": true,
+            "permissions": {
+                "deny": [
+                    "Read(~/.ssh/**)",
+                    "Read(~/.gnupg/**)",
+                    "Read(~/.aws/**)",
+                    "Read(~/.kbox/**)",
+                    "Read(~/.kbox-*/**)",
+                    "Edit(~/.ssh/**)",
+                    "Edit(~/.gnupg/**)",
+                    "Edit(~/.aws/**)",
+                    "Edit(~/.kbox/**)",
+                    "Edit(~/.kbox-*/**)",
+                    "Write(~/.ssh/**)",
+                    "Write(~/.gnupg/**)",
+                    "Write(~/.aws/**)",
+                    "Write(~/.kbox/**)",
+                    "Write(~/.kbox-*/**)"
+                ]
+            }
+        })
+        .to_string()
+    } else {
+        r#"{"disableAllHooks":true}"#.into()
+    };
     args.extend([
         "--settings".into(),
-        r#"{"disableAllHooks":true}"#.into(),
+        settings,
         "--disable-slash-commands".into(),
         "--no-session-persistence".into(),
-        // No tools: anything that would ask is refused. With a workspace the tools run as
-        // they normally do, with no one to ask. Never plan mode.
+        // No tools: anything that would ask is refused. With a workspace, allow edits inside
+        // the workspace only without bypassing shell/permission checks. Never plan mode.
         "--permission-mode".into(),
         if task.workspace.is_some() {
-            "bypassPermissions".into()
+            "acceptEdits".into()
         } else {
             "dontAsk".into()
         },
@@ -381,7 +415,10 @@ fn error_for_category(category: &str, delay: Option<Duration>) -> Option<AiError
 mod tests {
     use super::*;
     use serde_json::json;
+    #[cfg(unix)]
     use std::os::unix::process::ExitStatusExt;
+    #[cfg(windows)]
+    use std::os::windows::process::ExitStatusExt;
     use std::process::ExitStatus;
 
     fn feed(lines: &[Value]) -> (Box<ClaudeDialect>, Vec<Event>) {
@@ -394,8 +431,12 @@ mod tests {
     }
 
     fn end(code: i32, stderr: &str) -> End<'_> {
+        #[cfg(unix)]
+        let status = ExitStatus::from_raw(code << 8);
+        #[cfg(windows)]
+        let status = ExitStatus::from_raw(code as u32);
         End {
-            exit: Some(ExitStatus::from_raw(code << 8)),
+            exit: Some(status),
             stderr,
         }
     }
@@ -549,7 +590,7 @@ mod tests {
             .collect();
         assert!(!args.iter().any(|a| a == "--tools"), "the tools stay on");
         let mode = args.iter().position(|a| a == "--permission-mode").unwrap();
-        assert_eq!(args[mode + 1], "bypassPermissions");
+        assert_eq!(args[mode + 1], "acceptEdits");
         assert!(args.iter().any(|a| a == "--strict-mcp-config"));
         assert!(!args.iter().any(|a| a.contains("PRIVATE")));
     }

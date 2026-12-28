@@ -5,9 +5,9 @@ use std::sync::mpsc;
 use std::thread::JoinHandle;
 use std::time::Duration;
 
-use hyperbox_conformance::calendar_suite::Run;
-use hyperbox_conformance::google_calendar::{FakeGoogle, HOME};
-use hyperbox_sync::{CalendarOutcome, Event};
+use kbox_conformance::calendar_suite::Run;
+use kbox_conformance::google_calendar::{FakeGoogle, HOME};
+use kbox_sync::{CalendarOutcome, Event};
 use rusqlite::{Connection, TransactionBehavior};
 use tokio::sync::broadcast;
 

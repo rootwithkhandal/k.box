@@ -87,6 +87,35 @@ export function instant(v: unknown, field: string): number {
   return ms;
 }
 
+function isBlockedPublicHost(hostname: string): boolean {
+  const h = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (!h || h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal")) return true;
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(h)) {
+    const [a, b, c] = h.split(".").map(Number);
+    return (
+      a === 0 || a === 10 || a === 127 ||
+      (a === 100 && b >= 64 && b < 128) ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b < 32) ||
+      (a === 192 && b === 168) ||
+      (a === 192 && b === 0 && (c === 0 || c === 2)) ||
+      (a === 198 && (b === 18 || b === 19)) ||
+      (a === 198 && b === 51 && c === 100) ||
+      (a === 203 && b === 0 && c === 113) ||
+      a >= 224
+    );
+  }
+  if (h.includes(":")) {
+    return (
+      h === "::" || h === "::1" ||
+      h.startsWith("fc") || h.startsWith("fd") ||
+      h.startsWith("fe8") || h.startsWith("fe9") || h.startsWith("fea") || h.startsWith("feb") ||
+      h.startsWith("ff") || h.startsWith("::ffff:") || h.startsWith("64:ff9b:") || h.startsWith("2001:db8:")
+    );
+  }
+  return false;
+}
+
 /** An https URL (http too when `allowHttp`, for local development). */
 export function url(v: unknown, field: string, allowHttp = false): string {
   if (typeof v !== "string" || v.length > 2000) throw invalid(field, "Enter a valid link.");
@@ -98,12 +127,13 @@ export function url(v: unknown, field: string, allowHttp = false): string {
   }
   if (u.protocol !== "https:" && !(allowHttp && u.protocol === "http:")) throw invalid(field, "The link must start with https://.");
   if (u.username || u.password) throw invalid(field, "The link must not hold a login.");
+  if (!allowHttp && isBlockedPublicHost(u.hostname)) throw invalid(field, "Enter a public link.");
   return u.toString();
 }
 
 const RESERVED = new Set([
   "api", "s", "booking", "bookings", "embed", "admin", "www", "app", "assets", "static", "help", "about",
-  "privacy", "terms", "hyperbox", "login", "signup", "settings", "dashboard", "support", "status", "blog", "docs", "team", "teams",
+  "privacy", "terms", "kbox", "login", "signup", "settings", "dashboard", "support", "status", "blog", "docs", "team", "teams",
 ]);
 
 /** A host's link name: 3–40 lowercase letters, digits and inner hyphens. */
@@ -564,7 +594,7 @@ export function webhook(body: Obj, allowHttp = false): { url: string; events: st
   });
   if (events.length === 0) throw invalid("events", "Pick at least one event.");
   let secret: string | null = null;
-  if (body.secret !== undefined && body.secret !== null) {
+  if (body.secret !== undefined && body.secret !== null && body.secret !== "") {
     secret = text(body.secret, "secret", 200, { min: 16 });
     if (/\s/.test(secret)) throw invalid("secret", "The secret must not hold spaces.");
   }

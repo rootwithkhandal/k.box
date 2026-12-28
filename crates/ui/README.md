@@ -1,11 +1,11 @@
-# hyperbox-ui: the `Hyperbox.Ui` QML module
+# kbox-ui: the `KBox.Ui` QML module
 
-The kit that every Hyperbox screen is built from: the design tokens, the components, and the screen
-parts. The components follow the Hyperbox UI design system (the claude.ai artifact; links in the root
+The kit that every k.box screen is built from: the design tokens, the components, and the screen
+parts. The components follow the k.box UI design system (the claude.ai artifact; links in the root
 `CLAUDE.md`).
 
 ```qml
-import Hyperbox.Ui
+import KBox.Ui
 ```
 
 ## Layout of the crate
@@ -13,7 +13,7 @@ import Hyperbox.Ui
 | Path | Content |
 | --- | --- |
 | `qml/foundation/` | `Theme` and `Icons` (generated, do not edit), and the base parts: `Label`, `StyleMetrics`, `Surface`, `BoxShadow`, `Rings`, `FocusRing`, `Separator`, `Format` (mail times and sizes). |
-| `fonts/` | Geist and Geist Mono (SIL OFL 1.1), bundled; `hyperbox_ui::register_fonts()` loads them. |
+| `fonts/` | Geist and Geist Mono (SIL OFL 1.1), bundled; `kbox_ui::register_fonts()` loads them. |
 | `qml/controls/` | Small parts used everywhere: `Button`, `IconButton`, `InlineAction`, `SearchField`, `TextField`, `Select`, `ColorSwatches`, `Switch`, `Segmented`, `Checkbox`, `Tooltip`, `Badge`, `Kbd`, `Spinner`, `Icon`, `Avatar`, `AccountMark`, `AccountName`, `Attachment` (the composer's 32 px chip), `AttachmentTile` (a file on a message, with its thumbnail), `TextLink`. |
 | `qml/feedback/` | `Banner`, `EmptyState`, `Toast` (with countdown), `Skeleton`, `ProgressLine`. |
 | `qml/preview/` | The in-app previewer (HB-142): `AttachmentPreview` (the modal) and its viewers `PreviewImage`, `PreviewPdf` (Qt PDF), `PreviewText`, `PreviewMedia` (Qt Multimedia), `PreviewMail`, and `PreviewCard` (every state that is not the file). |
@@ -24,7 +24,7 @@ import Hyperbox.Ui
 
 Every `.qml` file under `qml/` registers itself (see `build.rs`); a file that starts with
 `pragma Singleton` is a singleton. Type names are the file names, so they must be unique across folders.
-A file sees only its own folder by default, so every component starts with `import Hyperbox.Ui`.
+A file sees only its own folder by default, so every component starts with `import KBox.Ui`.
 
 ## Build a screen
 
@@ -33,7 +33,7 @@ A screen is an `AppFrame` with its panes left to right. Each pane brings its own
 ```qml
 import QtQuick
 import QtQuick.Layouts
-import Hyperbox.Ui
+import KBox.Ui
 
 AppFrame {
     Rail { current: "inbox" }
@@ -77,7 +77,7 @@ Every component follows `docs/adr/0003-qml-component-rules.md`. In short:
 
 ## Add a component
 
-1. Read its README, React code and CSS in the Hyperbox UI artifact (`components/<Name>/README.md`,
+1. Read its README, React code and CSS in the k.box UI artifact (`components/<Name>/README.md`,
    `components/bundle.js`, `components/bundle.css`).
 2. Write `qml/<folder>/<Name>.qml` by the rules above, with a short header comment and an example.
 3. Add exact checks to `tests/tst_Controls.qml` where pixels cannot prove a rule (color tokens per state).
@@ -91,11 +91,11 @@ python3 tools/hb.py qmltest tst_Controls
 ## Generated files
 
 `qml/foundation/Theme.qml` comes from `crates/tokens/data/tokens.json` and `qml/foundation/Icons.qml`
-from `crates/tokens/data/icons.js` (both copied from the Hyperbox UI artifact). After a token or icon
+from `crates/tokens/data/icons.js` (both copied from the k.box UI artifact). After a token or icon
 change:
 
 ```bash
-cargo run -p hyperbox-tokens --bin hyperbox-gen-theme
+cargo run -p kbox-tokens --bin kbox-gen-theme
 ```
 
 `cargo test` fails when they are out of date.

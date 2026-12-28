@@ -1,7 +1,7 @@
 import QtQuick
-import Hyperbox.Ui
+import KBox.Ui
 
-// The mail's two-finger swipe (Hyperbox UI README "Motion": Swipe back, History swipe). AppShell
+// The mail's two-finger swipe (k.box UI README "Motion": Swipe back, History swipe). AppShell
 // passes it the swipes that the content does not scroll with:
 // - one page at a time, back from the thread or the list: the page follows the fingers (AppShell's stack
 //   stills, `stack`);

@@ -1,5 +1,5 @@
 import QtQuick
-import Hyperbox
+import KBox
 import "../../../ui/tests/support"
 
 // The demo uses the normal bridge and an isolated per-process SQLite cache.

@@ -143,15 +143,15 @@ mod tests {
     #[test]
     fn ignored_and_added_words_are_not_misses() {
         let mut checker = english();
-        let text = "Hyperbox is teh app";
+        let text = "k.box is teh app";
         let ignored = HashSet::from(["teh".to_owned()]);
         assert_eq!(
             found(&checker.misspelled(text, &ignored)),
-            [("Hyperbox", 0, 8)]
+            [("k.box", 0, 8)]
         );
-        checker.add_word("Hyperbox");
+        checker.add_word("k.box");
         assert_eq!(checker.misspelled(text, &ignored), []);
-        assert!(checker.is_correct("Hyperbox"));
+        assert!(checker.is_correct("k.box"));
     }
 
     #[test]

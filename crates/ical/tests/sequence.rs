@@ -2,11 +2,11 @@
 //! value outside it is unreadable and refused; a raise past its end is refused. Never a
 //! panic, never a wrap to 0.
 
-use hyperbox_core::contract::Error;
-use hyperbox_core::contract::calendar::{Change, EventEdit, Scope, When};
-use hyperbox_ical::itip::{self, Holder, Ignored, Method, Receipt, Received, read, receive};
-use hyperbox_ical::scope::{Action, ObjectEdit, apply};
-use hyperbox_ical::{Object, parse};
+use kbox_core::contract::Error;
+use kbox_core::contract::calendar::{Change, EventEdit, Scope, When};
+use kbox_ical::itip::{self, Holder, Ignored, Method, Receipt, Received, read, receive};
+use kbox_ical::scope::{Action, ObjectEdit, apply};
+use kbox_ical::{Object, parse};
 
 const ALEX: &str = "alex@example.com";
 

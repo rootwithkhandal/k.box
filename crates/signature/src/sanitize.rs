@@ -12,11 +12,11 @@ use crate::css;
 use crate::html::{self, Element, Node};
 use crate::links;
 
-/// The largest signature HTML Hyperbox stores or sends.
+/// The largest signature HTML k.box stores or sends.
 pub const MAX_BYTES: usize = 64 * 1024;
 
 /// The image host's address for a stored image.
-pub const IMAGE_HOST: &str = "https://r2.hyperbox.email/i/";
+pub const IMAGE_HOST: &str = "https://r2.k.box/i/";
 
 /// The field marks a signature's HTML may hold (`data-hb`).
 pub const MARKS: &[&str] = &["name", "title", "company", "role", "phone", "links", "logo"];
@@ -27,7 +27,7 @@ pub struct Policy {
     /// `cid:` images the caller attaches to the mail (the Content-IDs, without `cid:`).
     pub cids: BTreeSet<String>,
     /// When set, only these image addresses are allowed (each also on the image host): an AI
-    /// design may use only the images Hyperbox gave it.
+    /// design may use only the images k.box gave it.
     pub only_images: Option<BTreeSet<String>>,
     /// The images outside the image host.
     pub remote_images: RemoteImages,
@@ -36,7 +36,7 @@ pub struct Policy {
 /// Which images outside the image host stay (docs/adr/0025).
 #[derive(Debug, Clone, Default)]
 pub enum RemoteImages {
-    /// None: a design made by Hyperbox or AI.
+    /// None: a design made by k.box or AI.
     #[default]
     Drop,
     /// Only these addresses: an agent keeps the ones the person set, and adds none.
@@ -91,7 +91,7 @@ pub fn sanitize(input: &str, policy: &Policy) -> Result<Clean, SanitizeError> {
     Ok(Clean { html, removed })
 }
 
-/// True for an image on the image host: `https://r2.hyperbox.email/i/<sha256>.<png|jpg|gif>`.
+/// True for an image on the image host: `https://r2.k.box/i/<sha256>.<png|jpg|gif>`.
 pub fn is_hosted_image(url: &str) -> bool {
     let Some(name) = url.strip_prefix(IMAGE_HOST) else {
         return false;
@@ -517,7 +517,7 @@ mod tests {
             "f".repeat(64)
         )));
         assert!(!is_hosted_image(&format!(
-            "https://r2.hyperbox.email.example.com/i/{}.png",
+            "https://r2.k.box.example.com/i/{}.png",
             "f".repeat(64)
         )));
     }
@@ -574,7 +574,7 @@ mod tests {
             "<p>",
             "<iframe>",
             "expression(",
-            "https://r2.hyperbox.email/i/",
+            "https://r2.k.box/i/",
             "<textarea>",
             "</textarea >",
             "<math>",

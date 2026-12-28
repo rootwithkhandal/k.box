@@ -8,3 +8,9 @@ services/booking/web/dev/shots/
 .wrangler/
 /dist/
 aqtinstall.log
+
+# Local agent notes and planning drafts
+/.agent/
+/changes.md
+/plan.md
+/upgrades.md

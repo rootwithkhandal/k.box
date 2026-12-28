@@ -1,12 +1,12 @@
-//! `hyperbox mcp --key <key>`: the command an agent runs. It speaks MCP on its standard input and
-//! output and relays both ways to the running Hyperbox's agent socket. When no Hyperbox runs,
+//! `kbox mcp --key <key>`: the command an agent runs. It speaks MCP on its standard input and
+//! output and relays both ways to the running k.box's agent socket. When no k.box runs,
 //! it starts one in the background and waits for it. The key goes only to the socket: never to
 //! a log or an error text.
 
 use std::io::Write;
 #[cfg(unix)]
 use std::io::{BufRead, BufReader, Read};
-/// The connection to Hyperbox on Unix: a local stream socket.
+/// The connection to k.box on Unix: a local stream socket.
 #[cfg(unix)]
 type Stream = std::os::unix::net::UnixStream;
 use std::path::Path;
@@ -14,15 +14,20 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 #[cfg(unix)]
-use hyperbox_core::ipc::SocketPath;
+use kbox_core::ipc::SocketPath;
 
 use crate::server::{BAD_KEY, HELLO, OFF, OK, SOCKET};
 
-/// How long the relay waits for a Hyperbox it started.
+/// How long the relay waits for a k.box it started.
 const START_WAIT: Duration = Duration::from_secs(60);
 
-/// The key from `mcp --key <key>` (or `--key=<key>`) in the arguments after the binary.
+/// The key from `KBOX_MCP_KEY`, else `mcp --key <key>` (or `--key=<key>`) in arguments.
 pub fn key_argument(args: &[String]) -> Option<String> {
+    if let Ok(key) = std::env::var("KBOX_MCP_KEY")
+        && !key.trim().is_empty()
+    {
+        return Some(key);
+    }
     let mut args = args.iter();
     while let Some(arg) = args.next() {
         if arg == "--key" {
@@ -35,12 +40,12 @@ pub fn key_argument(args: &[String]) -> Option<String> {
     None
 }
 
-/// Runs the relay; the exit code. `start`: the command that starts Hyperbox in the background.
+/// Runs the relay; the exit code. `start`: the command that starts k.box in the background.
 pub fn run(home: &Path, key: &str, start: Command) -> i32 {
     match relay(home, key, start) {
         Ok(()) => 0,
         Err(text) => {
-            eprintln!("hyperbox mcp: {text}");
+            eprintln!("kbox mcp: {text}");
             1
         }
     }
@@ -50,16 +55,16 @@ fn check_hello_answer(answer: &str) -> Result<(), String> {
     match answer.trim_end() {
         OK => Ok(()),
         OFF => Err(
-            "agent access is off. Turn on “Allow agents to connect” in Hyperbox › \
+            "agent access is off. Turn on “Allow agents to connect” in k.box › \
              Settings › AI, then start the agent again."
                 .into(),
         ),
         BAD_KEY => Err(
-            "Hyperbox does not know this key: it is wrong, or the agent was \
-             removed or got a new key. Make a new command in Hyperbox › Settings › AI."
+            "k.box does not know this key: it is wrong, or the agent was \
+             removed or got a new key. Make a new command in k.box › Settings › AI."
                 .into(),
         ),
-        _ => Err("Hyperbox did not answer as expected.".into()),
+        _ => Err("k.box did not answer as expected.".into()),
     }
 }
 
@@ -68,19 +73,19 @@ fn relay(home: &Path, key: &str, start: Command) -> Result<(), String> {
     let stream = connect(home, start)?;
     let mut hello = stream
         .try_clone()
-        .map_err(|e| format!("Hyperbox did not answer: {e}"))?;
+        .map_err(|e| format!("k.box did not answer: {e}"))?;
     hello
         .write_all(format!("{HELLO} {key}\n").as_bytes())
-        .map_err(|e| format!("Hyperbox did not answer: {e}"))?;
+        .map_err(|e| format!("k.box did not answer: {e}"))?;
     let mut answer = String::new();
     BufReader::new(
         stream
             .try_clone()
-            .map_err(|e| format!("Hyperbox did not answer: {e}"))?,
+            .map_err(|e| format!("k.box did not answer: {e}"))?,
     )
     .take(64)
     .read_line(&mut answer)
-    .map_err(|e| format!("Hyperbox did not answer: {e}"))?;
+    .map_err(|e| format!("k.box did not answer: {e}"))?;
     check_hello_answer(&answer)?;
     forward(stream)
 }
@@ -88,14 +93,14 @@ fn relay(home: &Path, key: &str, start: Command) -> Result<(), String> {
 /// On Windows, open the local named pipe with overlapped I/O (`NamedPipeClient`) so reads and
 /// writes progress concurrently on the same handle. Opening the pipe as a synchronous
 /// `std::fs::File` and cloning the handle serialized `ReadFile` and `WriteFile` on one kernel
-/// file object, deadlocking before `initialize` reached Hyperbox.
+/// file object, deadlocking before `initialize` reached k.box.
 #[cfg(windows)]
 fn relay(home: &Path, key: &str, start: Command) -> Result<(), String> {
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_io()
         .enable_time()
         .build()
-        .map_err(|e| format!("Hyperbox did not answer: {e}"))?;
+        .map_err(|e| format!("k.box did not answer: {e}"))?;
     rt.block_on(async move {
         let stream = connect_pipe(home, start).await?;
         let (read, write) = hello_async(stream, key).await?;
@@ -105,7 +110,7 @@ fn relay(home: &Path, key: &str, start: Command) -> Result<(), String> {
 }
 
 /// Reads lines from standard input on a detached OS thread so dropping the Tokio runtime when
-/// Hyperbox closes the pipe never blocks waiting for an idle stdin read to return.
+/// k.box closes the pipe never blocks waiting for an idle stdin read to return.
 #[cfg(windows)]
 fn spawn_stdin_reader() -> tokio::sync::mpsc::Receiver<Vec<u8>> {
     use std::io::BufRead;
@@ -151,39 +156,39 @@ where
     write
         .write_all(format!("{HELLO} {key}\n").as_bytes())
         .await
-        .map_err(|e| format!("Hyperbox did not answer: {e}"))?;
+        .map_err(|e| format!("k.box did not answer: {e}"))?;
     write
         .flush()
         .await
-        .map_err(|e| format!("Hyperbox did not answer: {e}"))?;
+        .map_err(|e| format!("k.box did not answer: {e}"))?;
     let mut read = tokio::io::BufReader::new(read);
     let mut answer = String::new();
     (&mut read)
         .take(64)
         .read_line(&mut answer)
         .await
-        .map_err(|e| format!("Hyperbox did not answer: {e}"))?;
+        .map_err(|e| format!("k.box did not answer: {e}"))?;
     check_hello_answer(&answer)?;
     Ok((read, write))
 }
 
-/// The agent's input to Hyperbox, and Hyperbox's output to the agent, until Hyperbox ends the
+/// The agent's input to k.box, and k.box's output to the agent, until k.box ends the
 /// session. When the agent closes its input, the relay closes its direction of the socket, and
-/// Hyperbox answers what it has, then ends.
+/// k.box answers what it has, then ends.
 #[cfg(unix)]
 fn forward(stream: Stream) -> Result<(), String> {
-    let mut to_hyperbox = stream
+    let mut to_kbox = stream
         .try_clone()
-        .map_err(|e| format!("Hyperbox did not answer: {e}"))?;
+        .map_err(|e| format!("k.box did not answer: {e}"))?;
     std::thread::spawn(move || {
-        let _ = std::io::copy(&mut std::io::stdin().lock(), &mut to_hyperbox);
-        let _ = to_hyperbox.shutdown(std::net::Shutdown::Write);
+        let _ = std::io::copy(&mut std::io::stdin().lock(), &mut to_kbox);
+        let _ = to_kbox.shutdown(std::net::Shutdown::Write);
     });
-    let mut from_hyperbox = stream;
+    let mut from_kbox = stream;
     let mut out = std::io::stdout().lock();
     let mut buffer = [0u8; 16 * 1024];
     loop {
-        match from_hyperbox.read(&mut buffer) {
+        match from_kbox.read(&mut buffer) {
             Ok(0) => return Ok(()),
             Ok(n) => {
                 if out
@@ -195,14 +200,14 @@ fn forward(stream: Stream) -> Result<(), String> {
                 }
             }
             Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
-            Err(e) => return Err(format!("the connection to Hyperbox ended: {e}")),
+            Err(e) => return Err(format!("the connection to k.box ended: {e}")),
         }
     }
 }
 
 /// Bidirectional line-counted forwarding over an async stream (used on Windows, where a named
 /// pipe cannot shut down one direction). MCP runs as one JSON-RPC message per line, so the relay
-/// counts the agent's requests and Hyperbox's answers; once the agent's input is closed and every
+/// counts the agent's requests and k.box's answers; once the agent's input is closed and every
 /// request has its answer, the relay ends cleanly and closes its end of the pipe.
 #[cfg(any(windows, test))]
 async fn forward_async<S, O>(
@@ -268,7 +273,7 @@ where
                     }
                 }
                 Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
-                Err(e) => break Err(format!("the connection to Hyperbox ended: {e}")),
+                Err(e) => break Err(format!("the connection to k.box ended: {e}")),
             }
         }
     };
@@ -312,9 +317,9 @@ fn open(home: &Path) -> Result<impl FnMut() -> Option<Stream>, String> {
     Ok(move || Stream::connect(&endpoint.path).ok())
 }
 
-/// Connects to Hyperbox's local named pipe with overlapped I/O (`FILE_FLAG_OVERLAPPED`). A pipe
+/// Connects to k.box's local named pipe with overlapped I/O (`FILE_FLAG_OVERLAPPED`). A pipe
 /// whose instances are momentarily busy (`ERROR_PIPE_BUSY`) retries without starting a second
-/// Hyperbox; a missing pipe starts Hyperbox in the background and waits up to [`START_WAIT`].
+/// k.box; a missing pipe starts k.box in the background and waits up to [`START_WAIT`].
 #[cfg(windows)]
 async fn connect_pipe(
     home: &Path,
@@ -324,7 +329,7 @@ async fn connect_pipe(
     const ERROR_PIPE_BUSY: i32 = 231;
 
     std::fs::create_dir_all(home).map_err(|e| format!("the profile's folder: {e}"))?;
-    let name = hyperbox_core::ipc::pipe_name(home, SOCKET);
+    let name = kbox_core::ipc::pipe_name(home, SOCKET);
     let mut started = false;
     let deadline = Instant::now() + START_WAIT;
     loop {
@@ -333,7 +338,7 @@ async fn connect_pipe(
             Err(e) if e.raw_os_error() == Some(ERROR_PIPE_BUSY) => {
                 if Instant::now() > deadline {
                     return Err(
-                        "Hyperbox did not start in time. Open Hyperbox, then start the agent \
+                        "k.box did not start in time. Open k.box, then start the agent \
                          again."
                             .into(),
                     );
@@ -348,12 +353,12 @@ async fn connect_pipe(
                         .stderr(Stdio::null())
                         .spawn()
                         .map_err(|e| {
-                            format!("Hyperbox is not running, and it did not start: {e}")
+                            format!("k.box is not running, and it did not start: {e}")
                         })?;
                     started = true;
                 } else if Instant::now() > deadline {
                     return Err(
-                        "Hyperbox did not start in time. Open Hyperbox, then start the agent \
+                        "k.box did not start in time. Open k.box, then start the agent \
                          again."
                             .into(),
                     );
@@ -376,7 +381,7 @@ fn connect(home: &Path, mut start: Command) -> Result<Stream, String> {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .map_err(|e| format!("Hyperbox is not running, and it did not start: {e}"))?;
+        .map_err(|e| format!("k.box is not running, and it did not start: {e}"))?;
     let deadline = Instant::now() + START_WAIT;
     loop {
         if let Some(stream) = open() {
@@ -384,7 +389,7 @@ fn connect(home: &Path, mut start: Command) -> Result<Stream, String> {
         }
         if Instant::now() > deadline {
             return Err(
-                "Hyperbox did not start in time. Open Hyperbox, then start the agent \
+                "k.box did not start in time. Open k.box, then start the agent \
                  again."
                     .into(),
             );
@@ -455,7 +460,7 @@ mod tests {
             // answers instead of exiting immediately on EOF.
             tokio::time::sleep(Duration::from_millis(40)).await;
             s_write
-                .write_all(b"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"serverInfo\":{\"name\":\"hyperbox\"}}}\n")
+                .write_all(b"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"serverInfo\":{\"name\":\"kbox\"}}}\n")
                 .await
                 .unwrap();
             s_write.flush().await.unwrap();
@@ -483,7 +488,7 @@ mod tests {
 
         let answer: serde_json::Value = serde_json::from_slice(&out).unwrap();
         assert_eq!(answer["id"], 1);
-        assert_eq!(answer["result"]["serverInfo"]["name"], "hyperbox");
+        assert_eq!(answer["result"]["serverInfo"]["name"], "kbox");
     }
 
     #[tokio::test]
@@ -636,7 +641,7 @@ mod tests {
                 .await
                 .unwrap();
             s_write.flush().await.unwrap();
-            // Drop server end immediately (simulates revoked key or Hyperbox exit).
+            // Drop server end immediately (simulates revoked key or k.box exit).
         });
 
         let (read, write) = hello_async(client, "hbk_x").await.unwrap();

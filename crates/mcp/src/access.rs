@@ -1,11 +1,11 @@
 //! Agent access (CONTEXT.md): the actions an Agent may do in each Account, and in the Accounts
 //! added later. "Search and read" (mail) and "See events" (calendar) are each group's base: with
 //! the base off, the other actions of that group are off in that Account, whatever was stored.
-//! The Hyperbox group holds the settings that are not an Account's: one box each, no base.
+//! The k.box group holds the settings that are not an Account's: one box each, no base.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use hyperbox_core::contract::model::AccountId;
+use kbox_core::contract::model::AccountId;
 use serde::{Deserialize, Serialize};
 
 /// One box of the access table.
@@ -38,11 +38,11 @@ pub enum Action {
     Answer,
     /// Invite people (asks the person first).
     Invite,
-    /// Appearance and themes (the Hyperbox group).
+    /// Appearance and themes (the k.box group).
     Appearance,
-    /// Compose, mail list and snippets (the Hyperbox group).
+    /// Compose, mail list and snippets (the k.box group).
     Compose,
-    /// Privacy and notifications (the Hyperbox group). No preset turns it on.
+    /// Privacy and notifications (the k.box group). No preset turns it on.
     Privacy,
 }
 
@@ -51,7 +51,7 @@ pub enum Group {
     Mail,
     Calendar,
     /// Settings that are not an Account's.
-    Hyperbox,
+    KBox,
 }
 
 impl Action {
@@ -73,7 +73,7 @@ impl Action {
         Action::Invite,
     ];
 
-    pub const HYPERBOX: [Action; 3] = [Action::Appearance, Action::Compose, Action::Privacy];
+    pub const KBOX: [Action; 3] = [Action::Appearance, Action::Compose, Action::Privacy];
 
     /// The actions of each Account (the Mail and Calendar groups).
     pub fn all() -> impl Iterator<Item = Action> {
@@ -83,20 +83,20 @@ impl Action {
     pub fn group(self) -> Group {
         if Self::MAIL.contains(&self) {
             Group::Mail
-        } else if Self::HYPERBOX.contains(&self) {
-            Group::Hyperbox
+        } else if Self::KBOX.contains(&self) {
+            Group::KBox
         } else {
             Group::Calendar
         }
     }
 
-    /// The group's base action: without it, the group's other actions are off. The Hyperbox
+    /// The group's base action: without it, the group's other actions are off. The k.box
     /// group has none: each box is its own base.
     pub fn base(self) -> Action {
         match self.group() {
             Group::Mail => Action::Read,
             Group::Calendar => Action::See,
-            Group::Hyperbox => self,
+            Group::KBox => self,
         }
     }
 
@@ -144,7 +144,7 @@ impl Action {
     }
 
     pub fn parse(key: &str) -> Option<Action> {
-        Action::all().chain(Self::HYPERBOX).find(|a| a.key() == key)
+        Action::all().chain(Self::KBOX).find(|a| a.key() == key)
     }
 }
 
@@ -167,7 +167,7 @@ pub enum Preset {
     Read,
     /// Also mark, archive, move and write drafts.
     Organize,
-    /// Every action; anything sent to others asks the person first. In the Hyperbox group it
+    /// Every action; anything sent to others asks the person first. In the k.box group it
     /// turns on every box but Privacy and notifications: the person ticks that one alone.
     All,
 }
@@ -189,8 +189,8 @@ impl Preset {
         }
     }
 
-    /// The boxes it sets in the Hyperbox group.
-    pub fn hyperbox(self) -> Actions {
+    /// The boxes it sets in the k.box group.
+    pub fn kbox(self) -> Actions {
         match self {
             Preset::Read | Preset::Organize => Actions::new(),
             Preset::All => [Action::Appearance, Action::Compose].into(),
@@ -213,7 +213,7 @@ impl Column {
         match action.group() {
             Group::Mail => true,
             Group::Calendar => self.calendar,
-            Group::Hyperbox => false,
+            Group::KBox => false,
         }
     }
 }
@@ -225,9 +225,9 @@ pub struct Access {
     pub accounts: BTreeMap<i64, Actions>,
     /// What an Account gets when it is added.
     pub later: Actions,
-    /// The Hyperbox group's boxes. Access stored before the group existed has none.
+    /// The k.box group's boxes. Access stored before the group existed has none.
     #[serde(default)]
-    pub hyperbox: Actions,
+    pub kbox: Actions,
 }
 
 impl Access {
@@ -240,15 +240,15 @@ impl Access {
 
     /// Whether the Agent may do `action` in `account`.
     pub fn allows(&self, account: AccountId, action: Action) -> bool {
-        action.group() != Group::Hyperbox
+        action.group() != Group::KBox
             && self.accounts.get(&account.0).is_some_and(|actions| {
                 actions.contains(&action) && actions.contains(&action.base())
             })
     }
 
-    /// Whether the Hyperbox group's box `action` is on.
-    pub fn allows_hyperbox(&self, action: Action) -> bool {
-        action.group() == Group::Hyperbox && self.hyperbox.contains(&action)
+    /// Whether the k.box group's box `action` is on.
+    pub fn allows_kbox(&self, action: Action) -> bool {
+        action.group() == Group::KBox && self.kbox.contains(&action)
     }
 
     /// The Accounts in which the Agent may do `action`.
@@ -260,18 +260,18 @@ impl Access {
             .collect()
     }
 
-    /// Whether any Account (or the Hyperbox group) allows any of `actions`.
+    /// Whether any Account (or the k.box group) allows any of `actions`.
     pub fn any(&self, actions: &[Action]) -> bool {
-        actions.iter().any(|&a| self.allows_hyperbox(a))
+        actions.iter().any(|&a| self.allows_kbox(a))
             || self
                 .accounts
                 .keys()
                 .any(|&id| actions.iter().any(|&a| self.allows(AccountId(id), a)))
     }
 
-    /// Sets the Accounts the person has now and the Hyperbox group; Later stays.
+    /// Sets the Accounts the person has now and the k.box group; Later stays.
     pub fn set_preset(&mut self, preset: Preset, columns: &[Column]) {
-        self.hyperbox = preset.hyperbox();
+        self.kbox = preset.kbox();
         for column in columns {
             let actions = preset
                 .actions()
@@ -285,7 +285,7 @@ impl Access {
     /// The preset that the Accounts the person has now match, if any.
     pub fn preset(&self, columns: &[Column]) -> Option<Preset> {
         Preset::ALL.into_iter().find(|preset| {
-            preset.hyperbox() == self.hyperbox
+            preset.kbox() == self.kbox
                 && columns.iter().all(|column| {
                     let want: Actions = preset
                         .actions()
@@ -383,30 +383,30 @@ mod tests {
     }
 
     #[test]
-    fn no_preset_turns_on_privacy_and_presets_set_the_hyperbox_group() {
+    fn no_preset_turns_on_privacy_and_presets_set_the_kbox_group() {
         let mut access = Access::new(&columns());
         assert!(
-            access.hyperbox.is_empty(),
-            "a new agent has no Hyperbox box"
+            access.kbox.is_empty(),
+            "a new agent has no k.box box"
         );
         access.later = [Action::Read].into();
         access.set_preset(Preset::All, &columns());
         assert!(access.allows(AccountId(1), Action::Signatures));
         assert!(access.allows(AccountId(2), Action::Signatures));
-        assert!(access.allows_hyperbox(Action::Appearance));
-        assert!(access.allows_hyperbox(Action::Compose));
+        assert!(access.allows_kbox(Action::Appearance));
+        assert!(access.allows_kbox(Action::Compose));
         for preset in Preset::ALL {
-            assert!(!preset.hyperbox().contains(&Action::Privacy), "{preset:?}");
+            assert!(!preset.kbox().contains(&Action::Privacy), "{preset:?}");
             assert!(!preset.actions().contains(&Action::Privacy), "{preset:?}");
         }
-        assert!(!access.allows_hyperbox(Action::Privacy));
+        assert!(!access.allows_kbox(Action::Privacy));
         assert_eq!(access.preset(&columns()), Some(Preset::All));
         // The person ticks Privacy alone: the access is then their own choice.
-        access.hyperbox.insert(Action::Privacy);
+        access.kbox.insert(Action::Privacy);
         assert_eq!(access.preset(&columns()), None);
         for preset in [Preset::Read, Preset::Organize] {
             access.set_preset(preset, &columns());
-            assert!(access.hyperbox.is_empty(), "{preset:?}");
+            assert!(access.kbox.is_empty(), "{preset:?}");
             assert!(
                 !access.allows(AccountId(1), Action::Signatures),
                 "{preset:?}"
@@ -417,7 +417,7 @@ mod tests {
     }
 
     #[test]
-    fn signatures_need_read_and_hyperbox_boxes_are_not_per_account() {
+    fn signatures_need_read_and_kbox_boxes_are_not_per_account() {
         let mut access = Access::default();
         access.accounts.insert(1, [Action::Signatures].into());
         assert!(!access.allows(AccountId(1), Action::Signatures));
@@ -430,10 +430,10 @@ mod tests {
             .insert(2, [Action::Read, Action::Appearance].into());
         assert!(
             !access.allows(AccountId(2), Action::Appearance),
-            "a Hyperbox box stored in an account allows nothing"
+            "a k.box box stored in an account allows nothing"
         );
         assert!(!access.any(&[Action::Appearance]));
-        access.hyperbox.insert(Action::Appearance);
+        access.kbox.insert(Action::Appearance);
         assert!(access.any(&[Action::Appearance]));
         assert!(!access.any(&[Action::Privacy]));
     }
@@ -442,13 +442,13 @@ mod tests {
     fn access_stored_before_the_new_boxes_loads_with_them_off() {
         let old = r#"{"accounts":{"1":["read","flags","move","trash","draft","send","see","add"],"2":["read"]},"later":["read","draft"]}"#;
         let access: Access = serde_json::from_str(old).unwrap();
-        assert!(access.hyperbox.is_empty());
+        assert!(access.kbox.is_empty());
         for id in [1, 2] {
             assert!(!access.allows(AccountId(id), Action::Signatures));
         }
         assert!(!access.later.contains(&Action::Signatures));
-        for action in Action::HYPERBOX {
-            assert!(!access.allows_hyperbox(action), "{action:?}");
+        for action in Action::KBOX {
+            assert!(!access.allows_kbox(action), "{action:?}");
         }
         assert!(
             access.allows(AccountId(1), Action::Draft),

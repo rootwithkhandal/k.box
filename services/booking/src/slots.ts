@@ -90,7 +90,8 @@ export async function slotsAnswer(c: Ctx, et: StoredEventType, p: SlotsParams, m
   const stop = searchEnd(q, end);
   const out = days(q, p.from, p.to, p.tz).map((d) => ({ date: d.date, slots: d.slots.map(view) }));
   let next = slots(q, end, Math.min(windowEnd, stop))[0] ?? null;
-  for (let cursor = windowEnd; !next && cursor < stop; cursor = windowEnd) {
+  const MAX_SCAN_WINDOWS = 6;
+  for (let cursor = windowEnd, scanned = 0; !next && cursor < stop && scanned < MAX_SCAN_WINDOWS; cursor = windowEnd, scanned++) {
     windowEnd = Math.min(cursor + WINDOW, stop);
     next = slots(await query(cursor, windowEnd), cursor, windowEnd)[0] ?? null;
   }

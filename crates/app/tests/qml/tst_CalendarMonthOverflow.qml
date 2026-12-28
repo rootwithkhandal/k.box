@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import Hyperbox
+import KBox
 import "../../../ui/tests/support"
 
 Item {

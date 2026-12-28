@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Templates as T
-import Hyperbox
-import Hyperbox.Ui
+import KBox
+import KBox.Ui
 
 // The lines of a message's source, or of one of its parts, as code (artboards ViewOriginalSource,
 // ViewOriginalSourceBody): numbers, the theme's code colors, folds of long base64. Only the lines on

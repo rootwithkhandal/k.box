@@ -15,7 +15,7 @@ const KINDS: Record<string, (v: unknown) => boolean> = {
   scale: (v) => typeof v === "number" && v >= 0.5 && v <= 8,
   version: (v) => typeof v === "string" && /^\d{1,4}\.\d{1,4}\.\d{1,4}(-[0-9A-Za-z.]{1,20})?$/.test(v),
   short: (v) => typeof v === "string" && /^[0-9A-Za-z._-]{1,32}$/.test(v),
-  // A place in Hyperbox's own source, never a path on the person's computer.
+  // A place in k.box's own source, never a path on the person's computer.
   source_place: (v) => typeof v === "string" && /^[a-z0-9_/]{1,80}\.rs:\d{1,6}$/.test(v),
   qml_file: (v) => typeof v === "string" && /^[A-Za-z0-9_]{1,60}\.qml$/.test(v),
   // The name of one setting in schema.json's "settings".
@@ -36,7 +36,7 @@ type Legacy = string | { by: string; to: Record<string, string> };
 
 /** The current name of an event that 0.1.38 sent under its first name; undefined when none. */
 export function current(event: string, props: unknown): string | undefined {
-  const legacy = (schema.legacy as Record<string, Legacy>)[event];
+  const legacy = Object.hasOwn(schema.legacy, event) ? (schema.legacy as Record<string, Legacy>)[event] : undefined;
   if (legacy === undefined) return event;
   if (typeof legacy === "string") return legacy;
   const by = (props as Record<string, unknown> | undefined)?.[legacy.by];
@@ -63,7 +63,7 @@ function pick(rules: Record<string, Rule>, given: unknown): Props {
   const out: Props = {};
   if (!given || typeof given !== "object") return out;
   for (const [name, value] of Object.entries(given)) {
-    const rule = rules[name];
+    const rule = Object.hasOwn(rules, name) ? rules[name] : undefined;
     if (rule === "stack") {
       const stack = cleanStack(value);
       if (stack) out[name] = stack;
@@ -84,7 +84,9 @@ export interface Checked {
  */
 function fromLegacy(event: string, given: unknown): Props {
   const props = { ...(given as Record<string, unknown>) };
-  const via = (schema.legacy_via as Record<string, string>)[props.via as string];
+  const via = typeof props.via === "string" && Object.hasOwn(schema.legacy_via, props.via)
+    ? (schema.legacy_via as Record<string, string>)[props.via]
+    : undefined;
   if (via) props.via = via;
   const out = pick(RULES[event], props);
   if (!("count" in RULES[event]) && allowed("count", props.count)) out.count = props.count as number;

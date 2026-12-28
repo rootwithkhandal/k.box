@@ -1,67 +1,63 @@
 # User guide
 
-How to use the parts of Hyperbox that need more than one line. For a first look, run the demo: `cargo run -- --demo`.
+Quick reference for features that need a few steps. To try the app with sample data, run `cargo run -- --demo`.
 
 ## Google Calendar
 
-Open **Calendar** in the app rail and select your Gmail or Google Workspace account. Click **Connect** next to its address and approve read-only calendar access in your browser. This also works when the account uses a Gmail IMAP app password. Each account has its own calendar permission.
+1. Open **Calendar** and select your Gmail or Google Workspace account.
+2. Click **Connect** and approve read-only calendar access in your browser. This works with IMAP app passwords too. Each account has its own calendar permission.
 
-Choose **Day**, **Week** or **Month** to see your primary and shared calendars. Click an event to see guests and join a meeting. Click or drag an empty time slot in Day or Week to create an event. Add guests by email and select **Add Google Meet** if needed. Open an event you organize and choose **Edit** to change its details or guest list.
+Use **Day**, **Week**, or **Month** to view primary and shared calendars. Click or drag an empty slot in Day or Week to create an event, add guests, or turn on **Add Google Meet**. The first edit asks for write access.
 
-The first save asks for Google permission to write events. Saving guest changes sends invitation updates through Google. Open a new date range or choose **Refresh calendars** to fetch changes. You can read previously fetched dates offline. Saving changes currently requires a connection.
+- Guest changes send invitation updates through Google.
+- Previously fetched dates work offline; saving requires a connection.
+- Use **Does not repeat** in the new-event card for recurring events.
+- Open an event card, right-click it, or press <kbd>Shift</kbd>+<kbd>F10</kbd> to respond (Yes, Maybe, No) or delete one, this and following, or all occurrences.
+- For future-only responses on an open-ended series that already started, use **Open in Google Calendar**. Finite invitations support up to 730 outstanding changes.
 
-Choose **Does not repeat** in the new-event card to set a repeat schedule. For a custom schedule, choose the interval and when it ends. To act on an existing event, open its card, right-click it, or focus it and press <kbd>Shift</kbd>+<kbd>F10</kbd>. Invited guests can answer Yes, Maybe or No. Organizers can delete one occurrence, this and following occurrences, or the whole series. Removing an invitation from your own calendar is a separate action. For a future-only response on an open-ended invitation that has already started, use **Open in Google Calendar**. Hyperbox can apply the response directly to a finite invitation with up to 730 outstanding changes.
-
-For a development build, enable the **Google Calendar API** in the Google Cloud project that owns your desktop OAuth client (see [Sign-in clients](../CONTRIBUTING.md#sign-in-clients-for-source-builds)). The app uses the same desktop client as Gmail sign-in. If the OAuth app is in Testing, use an account listed under its test users. [Google Calendar API setup](https://developers.google.com/workspace/calendar/api/quickstart/python#enable_the_api)
+**Source builds:** enable the **Google Calendar API** in the Google Cloud project that owns your desktop OAuth client (see [CONTRIBUTING.md](../CONTRIBUTING.md#sign-in-clients-for-source-builds)). If the OAuth app is in Testing mode, add your account as a test user. [Google Calendar API setup](https://developers.google.com/workspace/calendar/api/quickstart/python#enable_the_api)
 
 ## View original
 
-See a message exactly as it was sent: open its **More actions** menu and choose **View original**, or press <kbd>Ctrl</kbd>+<kbd>U</kbd>. Hyperbox downloads the original from your server and shows it in a window with four tabs:
+Open a message's **More actions** menu and choose **View original** (<kbd>Ctrl</kbd>+<kbd>U</kbd>). Four tabs appear:
 
-- **Source**: the headers and the body with colors. <kbd>Ctrl</kbd>+<kbd>F</kbd> finds text, **Copy source** copies all of it, and **Save as .eml** saves it as a file that other mail apps open.
-- **Parts**: each part of the message with its type, size and encoding. Preview a part, or save it.
-- **Authentication**: what your server found when it checked the sender (SPF, DKIM and DMARC), in plain words. Hyperbox shows only results that your own server wrote.
-- **Delivery path**: each server that moved the message, and how long each step took. A sender can write false steps, so Hyperbox marks the steps that your own server wrote.
+- **Source:** full headers and body with syntax colors, <kbd>Ctrl</kbd>+<kbd>F</kbd> search, **Copy source**, and **Save as .eml**.
+- **Parts:** MIME parts with type, size, encoding, preview, and save.
+- **Authentication:** SPF, DKIM, and DMARC results written by your own server.
+- **Delivery path:** mail server hops and timing, marking hops written by your own server.
 
-## AI agents
+## AI agents (MCP)
 
-Hyperbox has a built-in MCP server, so an AI agent on your computer (Claude Code, Codex, Cursor or another MCP client) can use your mail and calendar.
+k.box includes a local MCP server for tools such as Claude Code, Codex, and Cursor.
 
-1. Open **Settings → AI** and turn on **Allow agents to connect**. It starts off.
-2. Choose **Connect an agent**, then the agent (Claude Code, Codex or Other).
-3. Choose its access in each account. Start with Read only: the agent's AI provider sees what the agent reads.
-4. Choose **Make command**. For Claude Code and Codex, run the command once in a terminal. For another agent, choose **Show as MCP settings** and paste them in the agent's MCP settings (in most agents, a file named `mcp.json`). Hyperbox shows the key only once.
+1. Open **Settings → AI** and turn on **Allow agents to connect** (off by default).
+2. Choose **Connect an agent**, then choose Claude Code, Codex, or Other.
+3. Set per-account access. Start with Read only, because the agent's AI provider sees what it reads.
+4. Click **Make command** and run it once in a terminal (or **Show as MCP settings** for `mcp.json`). The key is shown only once.
 
-The agent can then search and read mail, read the text of text and PDF attachments, save attachments to `Downloads/Hyperbox`, organize threads, write drafts, and see and add events, as its access allows. For example: "Find this month's invoices and save the PDFs in a folder named Invoices." A saved file never replaces a file, and Hyperbox does not save files that run code (programs, scripts, installers).
+Allowed agents can search and read mail, read text/PDF attachments, save non-executable attachments to `Downloads/KBox` (without overwriting files), organize threads, write drafts, and view or add calendar events according to their permissions. Sending mail and answering or sending invitations are blocked in this version.
 
-Each agent's page shows its recent activity for 30 days, with **Undo**. **Make a new key** stops the old command, and **Remove agent** ends its access at once. Sending mail and answering or sending invitations are refused in this version: do them in Hyperbox. See [ADR 0023](adr/0023-mcp-server-and-agent-access.md).
+Each agent page keeps 30 days of activity with **Undo**. **Make a new key** revokes the old one, and **Remove agent** cuts access immediately. See [ADR 0023](adr/0023-mcp-server-and-agent-access.md).
 
-## Move Hyperbox to another computer
+## Move k.box to another computer
 
-Hyperbox puts what you choose into one file, and another Hyperbox takes it in.
+1. Open **Settings → Import and export** on the old computer.
+2. Select accounts, settings, and (optionally) passwords and sign-ins. Exporting secrets always requires a password that k.box cannot recover.
+3. Click **Export…** and copy the `.kbox` file to the new computer.
+4. On the new computer, choose **Import a k.box file** on startup, or **Settings → Import and export → Choose file…**.
 
-1. On the old computer, open **Settings → Import and export**. Choose the parts: accounts, settings, and passwords and sign-ins.
-2. A file with passwords and sign-ins always has a password. Write it down: Hyperbox cannot recover it.
-3. Choose **Export…** and copy the file to the other computer.
-4. On the other computer, choose **Import a Hyperbox file** on the first page, or **Settings → Import and export → Choose file…**.
-
-You can import into a Hyperbox that is in use. It adds only what is missing: an account that is there keeps everything it has, and nothing is deleted. The same file twice changes nothing the second time.
-
-- Your mail and events are not in the file: they sync again from your accounts.
-- Google and Microsoft can ask you to sign in again on a new computer.
-
-The file is an SQLite database, so other programs can read one with no password. See [ADR 0030](adr/0030-hyperbox-file.md).
+Importing is safe on an active setup: it only adds missing items, keeps existing accounts unchanged, and deletes nothing. Mail and events resync from your servers. Google and Microsoft may ask you to sign in again. Unencrypted `.kbox` files are plain SQLite databases. See [ADR 0030](adr/0030-kbox-file.md).
 
 ## Sender photos
 
-The thread list and message headers share one avatar cache in the mail profile at `cache/avatars/avatars.sqlite3`. Hyperbox checks the sender's address against local Evolution address books. Building with the `libebook-1.2` development files enables that source on Linux. Initials show while a lookup runs or when no photo is available.
+Avatars are cached in `cache/avatars/avatars.sqlite3`. k.box checks local Evolution address books first (Linux builds with `libebook-1.2`). Initials appear while lookups run or when no photo exists.
 
-In **Settings → General**, turn on **Company logos** to look up company domains, or **Gravatar photos** to look up a hash of the sender's address. Both switches start off. **Senders with no photo** chooses what shows when no source has a photo: initials (the default), or a picture that [DiceBear](https://www.dicebear.com) draws from a hash of the address, in one of seven styles. The hash is salted for each computer, so it differs from the one Gravatar gets. Builds read `HYPERBOX_LOGO_DEV_TOKEN` from the project-root `.env` file (or the build environment in CI). Only the Logo.dev publishable key (`pk_…`) goes into the executable. Users can turn on company logos without a key of their own. [Logos provided by Logo.dev](https://www.logo.dev).
+In **Settings → General**, **Company logos** (Logo.dev only; silent Google Favicon fallback is disabled) and **Gravatar photos** both start off. Usage analytics also start off (opt-in). **Senders with no photo** selects initials (default) or a generated [DiceBear](https://www.dicebear.com) picture (salted per computer, different from the Gravatar hash). Builds read the publishable `KBOX_LOGO_DEV_TOKEN` (`pk_…`) from `.env` or CI. [Logos provided by Logo.dev](https://www.logo.dev).
 
 ## Desktop notifications
 
-Hyperbox sends new-mail alerts to the desktop notification service: the freedesktop notification service on Linux, Notification Center on macOS, Windows notifications on Windows. The system controls their look, sound and Do Not Disturb. Use **Settings → Notifications** to choose which accounts can send alerts. On Linux, notifications need the desktop entry; on macOS, allow them at the first start; on Windows, they are in Settings › System › Notifications › Hyperbox. See [Install](install.md).
+k.box uses the native notification service on Linux (freedesktop), macOS (Notification Center), and Windows. Pick which accounts send alerts in **Settings → Notifications**. Linux needs the desktop entry; macOS asks on first start; Windows uses **Settings › System › Notifications › k.box**. See [Install](install.md).
 
 ## Theme
 
-**Settings → Appearance → Theme → System** follows your desktop: light or dark, and its accent color. On macOS and Windows, Hyperbox reads the system appearance and accent color. On Linux, it reads the XDG portal, KDE's `kdeglobals` and a [matugen](https://github.com/InioX/matugen) palette file; the template is in `crates/desktop/matugen/`. See [ADR 0005](adr/0005-system-theme-from-the-desktop.md).
+**Settings → Appearance → Theme → System** follows your desktop light/dark mode and accent color. Linux reads the XDG portal, KDE `kdeglobals`, and an optional [matugen](https://github.com/InioX/matugen) palette (`crates/desktop/matugen/`). See [ADR 0005](adr/0005-system-theme-from-the-desktop.md).

@@ -1,4 +1,4 @@
-//! Builds the QML module `Hyperbox.Ui`. Every `.qml` file under `qml/` registers itself: a file that
+//! Builds the QML module `KBox.Ui`. Every `.qml` file under `qml/` registers itself: a file that
 //! starts with `pragma Singleton` becomes a singleton. Shaders in `shaders/` compile with qsb and sit
 //! next to the QML that uses them, under `qml/foundation/shaders/`.
 
@@ -27,8 +27,15 @@ fn main() {
             let name = format!("lib{lib}.a");
             let link = archives.join(&name);
             if !link.exists() {
+                #[cfg(unix)]
                 std::os::unix::fs::symlink(icu.join("lib").join(&name), &link)
                     .expect("link the ICU archive");
+                #[cfg(not(unix))]
+                panic!(
+                    "cannot symlink {} to {} on a non-Unix host",
+                    icu.join("lib").join(&name).display(),
+                    link.display()
+                );
             }
             println!("cargo::rustc-link-lib=static={lib}");
         }
@@ -41,7 +48,7 @@ fn main() {
         println!("cargo::rustc-link-lib=icuuc");
     }
 
-    let mut module = QmlModule::new("Hyperbox.Ui");
+    let mut module = QmlModule::new("KBox.Ui");
     for path in qml_files(Path::new("qml")) {
         let singleton =
             std::fs::read_to_string(&path).is_ok_and(|text| text.contains("pragma Singleton"));
@@ -69,6 +76,10 @@ fn main() {
             .cc_builder(|cc| {
                 // Avoid a temporary assembly file for each generated QML source.
                 cc.flag_if_supported("-pipe");
+                // qmlcachegen emits raw UTF-8 in QStringLiteral(...).
+                if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+                    cc.flag("/utf-8");
+                }
                 cc.include("cpp");
                 if let Some(icu) = &icu {
                     cc.include(icu.join("include"));
@@ -115,7 +126,7 @@ fn compiled_shaders() -> QResource {
             .into_owned();
         let dst = out.join(format!("{name}.qsb"));
         // qsb writes to a scratch file; `dst` is replaced only when the bytes differ. A fresh
-        // mtime on `dst` (an rcc input) made cargo rerun this script, and rebuild hyperbox-ui and
+        // mtime on `dst` (an rcc input) made cargo rerun this script, and rebuild kbox-ui and
         // the app, on every build.
         let fresh = out.join(format!("{name}.qsb.new"));
         // A material's vertex shader needs the variant that the scene graph batches with.

@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Templates as T
-import Hyperbox.Ui
+import KBox.Ui
 
 T.AbstractButton {
     id: block

@@ -1,13 +1,13 @@
 //! The connection test before an Account is saved (`setup::check`), against the fake servers:
 //! each failure names its server and its kind (journey spec F6–F10).
 
-use hyperbox_imap::ImapSettings;
-use hyperbox_imap::setup::{CertificateReason, Problem, ProblemKind, Side, check_with_roots};
+use kbox_imap::ImapSettings;
+use kbox_imap::setup::{CertificateReason, Problem, ProblemKind, Side, check_with_roots};
 
-use hyperbox_conformance::imap::{FakeImap, PASSWORD, USER};
-use hyperbox_conformance::servers::{Mode, closed_port, settings};
-use hyperbox_conformance::smtp::FakeSmtp;
-use hyperbox_conformance::tls::{Tls, localhost};
+use kbox_conformance::imap::{FakeImap, PASSWORD, USER};
+use kbox_conformance::servers::{Mode, closed_port, settings};
+use kbox_conformance::smtp::FakeSmtp;
+use kbox_conformance::tls::{Tls, localhost};
 
 const GMAIL: &[&str] = &["UIDPLUS", "MOVE", "X-GM-EXT-1"];
 
@@ -209,11 +209,11 @@ async fn a_host_that_does_not_resolve_is_not_found() {
 /// Setup of Proton Mail Bridge (`setup::bridge_certificate`, `setup::check_bridge`): the
 /// certificate is read with no sign-in, and the test then accepts only that certificate.
 mod bridge {
-    use hyperbox_imap::Fingerprint;
-    use hyperbox_imap::setup::{bridge_certificate, check_bridge};
+    use kbox_imap::Fingerprint;
+    use kbox_imap::setup::{bridge_certificate, check_bridge};
 
     use super::*;
-    use hyperbox_conformance::tls::without_its_key;
+    use kbox_conformance::tls::without_its_key;
 
     /// Bridge's two servers on 127.0.0.1, as its profile says.
     fn on_loopback(s: &Servers, mode: Mode) -> ImapSettings {
@@ -322,7 +322,7 @@ mod bridge {
         assert_eq!(s.imap.lock().connections, 0, "refused before any connect");
 
         let settings = on_loopback(&s, Mode::StartTls);
-        let mozilla = hyperbox_imap::setup::check(&settings, None, PASSWORD, |_| {}).await;
+        let mozilla = kbox_imap::setup::check(&settings, None, PASSWORD, |_| {}).await;
         assert_eq!(
             mozilla.unwrap_err(),
             problem(

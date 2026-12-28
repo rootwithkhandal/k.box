@@ -5,7 +5,7 @@
 #include <QtQml/QQmlApplicationEngine>
 #include <QtQuick/QQuickWindow>
 
-#ifdef HYPERBOX_QT_WAYLAND
+#ifdef KBOX_QT_WAYLAND
 #include <QtGui/QImage>
 #include <QtWaylandClient/private/qwayland-viewporter.h>
 #include <QtWaylandClient/private/qwayland-wayland.h>
@@ -24,19 +24,19 @@
 
 // The app draws the whole frame while the window has Qt::FramelessWindowHint (WindowEdge.qml,
 // WindowButtons.qml): the desktop then gives it no title bar, and on Wayland no shadow either.
-// There Hyperbox draws the shadow in subsurfaces around the window, below it.
+// There k.box draws the shadow in subsurfaces around the window, below it.
 
 static bool onWayland()
 {
     return QGuiApplication::platformName().startsWith(QLatin1String("wayland"));
 }
 
-bool hyperbox_app_window_on_desktop()
+bool kbox_app_window_on_desktop()
 {
     return onWayland() || QGuiApplication::platformName() == QLatin1String("xcb");
 }
 
-#ifdef HYPERBOX_QT_WAYLAND
+#ifdef KBOX_QT_WAYLAND
 
 using namespace QtWaylandClient;
 
@@ -305,7 +305,7 @@ void followNative()
 
 } // namespace
 
-void hyperbox_app_window_chrome_follow(QQmlApplicationEngine &engine)
+void kbox_app_window_chrome_follow(QQmlApplicationEngine &engine)
 {
     mainWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0));
     if (!mainWindow || !onWayland())
@@ -322,12 +322,12 @@ void hyperbox_app_window_chrome_follow(QQmlApplicationEngine &engine)
     followNative();
 }
 
-void hyperbox_app_window_chrome_apply()
+void kbox_app_window_chrome_apply()
 {
     update();
 }
 
-void hyperbox_app_window_chrome_menu(double, double)
+void kbox_app_window_chrome_menu(double, double)
 {
     if (native && native->shellSurface() && native->display()->defaultInputDevice())
         native->shellSurface()->showWindowMenu(native->display()->defaultInputDevice());
@@ -335,8 +335,8 @@ void hyperbox_app_window_chrome_menu(double, double)
 
 #else
 
-void hyperbox_app_window_chrome_follow(QQmlApplicationEngine &) {}
-void hyperbox_app_window_chrome_apply() {}
-void hyperbox_app_window_chrome_menu(double, double) {}
+void kbox_app_window_chrome_follow(QQmlApplicationEngine &) {}
+void kbox_app_window_chrome_apply() {}
+void kbox_app_window_chrome_menu(double, double) {}
 
 #endif

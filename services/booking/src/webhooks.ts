@@ -22,9 +22,9 @@ export async function deliverWebhook(env: Env, hostId: string, p: WebhookPayload
     signal: AbortSignal.timeout(10_000),
     headers: {
       "content-type": "application/json",
-      "user-agent": "Hyperbox-Booking/1",
-      "x-hyperbox-event": p.type,
-      "x-hyperbox-signature": signature,
+      "user-agent": "KBox-Booking/1",
+      "x-kbox-event": p.type,
+      "x-kbox-signature": signature,
     },
   });
   await res.body?.cancel();

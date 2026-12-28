@@ -19,8 +19,8 @@
 
 use std::collections::BTreeSet;
 
-use hyperbox_core::contract::Result;
-use hyperbox_core::contract::model::{Address, MessageMeta, ThreadId, Timestamp};
+use kbox_core::contract::Result;
+use kbox_core::contract::model::{Address, MessageMeta, ThreadId, Timestamp};
 use rusqlite::{Connection, params};
 
 use crate::Db;

@@ -5,7 +5,7 @@
 //!
 //! ```no_run
 //! # use std::{io, path::Path, sync::Arc};
-//! # use hyperbox_avatars::{DesktopContacts, Policy, Resolver};
+//! # use kbox_avatars::{DesktopContacts, Policy, Resolver};
 //! # async fn example(private_cache: &Path) -> io::Result<()> {
 //! let resolver = Resolver::new(private_cache, Arc::new(DesktopContacts), None)?;
 //! let photo = resolver.resolve("work", "sender@example.com", Policy::default()).await?;
@@ -48,7 +48,7 @@ impl ContactPhotos for () {
     }
 }
 
-/// A DiceBear style that Hyperbox offers for a sender with no photo. All of them are CC0
+/// A DiceBear style that k.box offers for a sender with no photo. All of them are CC0
 /// (dicebear.com/licenses), so a drawn face needs no credit beside it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FaceStyle {
@@ -182,7 +182,9 @@ impl Resolver {
             logo: Provider::new("https://img.logo.dev"),
             logo_token: logo_dev_token.filter(|s| !s.trim().is_empty()),
             gravatar: Provider::new("https://gravatar.com/avatar"),
-            favicon: Some(Provider::new("https://t1.gstatic.com/faviconV2")),
+            // Do not silently leak sender domains to Google's favicon service when company logos
+            // are enabled; only Logo.dev runs under `companyLogos`.
+            favicon: None,
             dicebear: Some(Provider::new("https://api.dicebear.com/9.x")),
             locks: std::array::from_fn(|_| Mutex::new(())),
             workers: Arc::new(Semaphore::new(4)),

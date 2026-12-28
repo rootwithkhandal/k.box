@@ -3,10 +3,10 @@
 
 use std::sync::Arc;
 
-use hyperbox_imap::rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
-use hyperbox_imap::rustls::server::{ClientHello, ResolvesServerCert};
-use hyperbox_imap::rustls::sign::CertifiedKey;
-use hyperbox_imap::rustls::{self, ClientConfig, RootCertStore, ServerConfig};
+use kbox_imap::rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
+use kbox_imap::rustls::server::{ClientHello, ResolvesServerCert};
+use kbox_imap::rustls::sign::CertifiedKey;
+use kbox_imap::rustls::{self, ClientConfig, RootCertStore, ServerConfig};
 
 pub struct Tls {
     /// The servers' certificate (a pinned client's fingerprint is of these bytes).

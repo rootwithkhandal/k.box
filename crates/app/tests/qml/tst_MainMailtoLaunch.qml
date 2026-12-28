@@ -1,10 +1,10 @@
 import QtQuick
-import Hyperbox
+import KBox
 import "../../../ui/tests/support"
 
-// A mailto: link that the desktop opened with Hyperbox: the launcher (instance.cpp) calls the
+// A mailto: link that the desktop opened with k.box: the launcher (instance.cpp) calls the
 // window's composeFromMailto with the fields that the app read from the link
-// (hyperbox_desktop::mailto), and the compose sheet opens with them. Text that is not JSON opens
+// (kbox_desktop::mailto), and the compose sheet opens with them. Text that is not JSON opens
 // nothing and never throws.
 Item {
     id: test

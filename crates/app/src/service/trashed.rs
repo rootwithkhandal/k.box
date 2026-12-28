@@ -4,9 +4,9 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
 
-use hyperbox_core::contract::Result;
-use hyperbox_core::contract::model::ThreadId;
-use hyperbox_sync::Engine;
+use kbox_core::contract::Result;
+use kbox_core::contract::model::ThreadId;
+use kbox_sync::Engine;
 use tokio::sync::oneshot;
 
 use crate::commands::{self, Undo};
@@ -47,8 +47,8 @@ mod tests {
     use std::sync::Arc;
     use std::time::Duration;
 
-    use hyperbox_auth::MemorySecrets;
-    use hyperbox_core::contract::Error;
+    use kbox_auth::MemorySecrets;
+    use kbox_core::contract::Error;
 
     use super::super::tests::real_service;
     use super::*;

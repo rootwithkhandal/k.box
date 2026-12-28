@@ -28,7 +28,10 @@ export type LockOp =
   | { op: "cancel"; bookingId: string; reason: string; by: "invitee" | "host" }
   | { op: "approve"; bookingId: string }
   | { op: "decline"; bookingId: string; message: string }
-  | { op: "syncGroup"; eventTypeId: string; start: number; ref: EventRef | null };
+  | { op: "syncGroup"; eventTypeId: string; start: number; ref: EventRef | null }
+  | { op: "turnOff" }
+  | { op: "putConnection"; id: string; kind: "google" | "caldav"; account: string; sealed: string; now: number }
+  | { op: "deleteConnection"; id: string };
 
 export type Outcome = { ok: true; bookingId: string | null } | { ok: false; status: number; error: ErrorBody };
 
@@ -58,7 +61,45 @@ function dispatch(c: Ctx, op: LockOp): Promise<string | null> {
       return decline(c, op.bookingId, op.message);
     case "syncGroup":
       return retryGroup(c, op.eventTypeId, op.start, op.ref);
+    case "turnOff":
+      return runTurnOff(c.env, c.host.id);
+    case "putConnection":
+      return runPutConnection(c.env, c.host.id, op);
+    case "deleteConnection":
+      return runDeleteConnection(c.env, c.host.id, op.id);
   }
+}
+
+async function runTurnOff(env: Env, hostId: string): Promise<null> {
+  const tables = ["connections", "calendars", "busy_window", "schedules", "event_types", "single_use", "bookings", "jobs", "changes", "webhooks", "recovery"];
+  await env.DB.batch([
+    ...tables.map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE host_id = ?`).bind(hostId)),
+    env.DB.prepare("DELETE FROM hosts WHERE id = ?").bind(hostId),
+  ]);
+  return null;
+}
+
+async function runPutConnection(
+  env: Env,
+  hostId: string,
+  op: { id: string; kind: "google" | "caldav"; account: string; sealed: string; now: number },
+): Promise<null> {
+  await env.DB.batch([
+    env.DB.prepare(
+      "INSERT INTO connections (host_id, id, kind, account, secret, status, error, updated_at) VALUES (?, ?, ?, ?, ?, 'ok', NULL, ?) ON CONFLICT (host_id, id) DO UPDATE SET kind = excluded.kind, account = excluded.account, secret = excluded.secret, status = 'ok', error = NULL, updated_at = excluded.updated_at",
+    ).bind(hostId, op.id, op.kind, op.account, op.sealed, op.now),
+    env.DB.prepare("DELETE FROM busy_window WHERE host_id = ? AND connection_id = ?").bind(hostId, op.id),
+  ]);
+  return null;
+}
+
+async function runDeleteConnection(env: Env, hostId: string, id: string): Promise<null> {
+  await env.DB.batch(
+    ["connections WHERE host_id = ? AND id = ?", "calendars WHERE host_id = ? AND connection_id = ?", "busy_window WHERE host_id = ? AND connection_id = ?"].map((q) =>
+      env.DB.prepare(`DELETE FROM ${q}`).bind(hostId, id),
+    ),
+  );
+  return null;
 }
 
 // ---- Shared steps ----
@@ -112,7 +153,7 @@ function newBooking(c: Ctx, et: StoredEventType, fields: NewBooking): StoredBook
     rescheduledFrom: null,
     createdAt: c.now,
     eventRef: null,
-    icsUid: `${id}@hyperbox-booking`,
+    icsUid: `${id}@kbox-booking`,
   };
 }
 
@@ -152,7 +193,7 @@ async function book(c: Ctx, input: BookingInput): Promise<string> {
   const q = await slotQuery(c, et, duration, { start: input.start, end }, null);
   if (!slotAt(q, input.start)) throw taken();
   const live = await calendarBusy(c, { start: input.start - cfg.bufferBefore * MINUTE, end: end + cfg.bufferAfter * MINUTE }, "live");
-  if (!live.failed && !slotAt({ ...q, busy: live.busy }, input.start)) throw taken();
+  if (!slotAt({ ...q, busy: live.busy }, input.start)) throw taken();
 
   const b = newBooking(c, et, {
     start: input.start,
@@ -190,7 +231,13 @@ async function book(c: Ctx, input: BookingInput): Promise<string> {
   try {
     await db.batch(stmts);
   } catch (e) {
-    if (b.eventRef && cfg.seats === 1) await removeEvent(c, b.eventRef).catch(() => undefined);
+    if (b.eventRef) {
+      if (cfg.seats === 1) await removeEvent(c, b.eventRef).catch(() => undefined);
+      else {
+        const remaining = await groupBookings(db, host.id, et.id, b.start).catch(() => null);
+        if (remaining) await syncGroup(c, t, et, remaining.filter((s) => s.id !== b.id), b.eventRef).catch(() => undefined);
+      }
+    }
     throw e;
   }
   return b.id;

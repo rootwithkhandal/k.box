@@ -1,5 +1,5 @@
 import QtQuick
-import Hyperbox
+import KBox
 
 // Capture driver for the screen that shows why the mail store did not open (Startup.problem), one
 // kind at a time: the kind is the first word of the picture's file name ("tooNew-dark.png"); any
@@ -16,9 +16,9 @@ Item {
     StartupProblem {
         anchors.fill: parent
         problem: test.kind
-        file: test.kind === "locked" || test.kind === "other" ? "/home/example/.local/share/hyperbox"
-            : "/home/example/.local/share/hyperbox/mail.sqlite"
-        folder: "file:///home/example/.local/share/hyperbox"
+        file: test.kind === "locked" || test.kind === "other" ? "/home/example/.local/share/kbox"
+            : "/home/example/.local/share/kbox/mail.sqlite"
+        folder: "file:///home/example/.local/share/kbox"
         detail: "example error"
     }
 }

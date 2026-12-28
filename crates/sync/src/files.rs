@@ -24,11 +24,11 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 use std::time::Duration;
 
-use hyperbox_core::contract::model::{AccountId, AttachmentInfo, MessageId};
-use hyperbox_core::contract::source::{MailSource, Priority, Progress};
-use hyperbox_core::contract::store::{CachedFile, CachedKind};
-use hyperbox_core::contract::{Error, Result};
-use hyperbox_core::private_fs;
+use kbox_core::contract::model::{AccountId, AttachmentInfo, MessageId};
+use kbox_core::contract::source::{MailSource, Priority, Progress};
+use kbox_core::contract::store::{CachedFile, CachedKind};
+use kbox_core::contract::{Error, Result};
+use kbox_core::private_fs;
 use tokio::sync::{Notify, watch};
 use tokio::task::AbortHandle;
 
@@ -794,17 +794,62 @@ pub fn private_dir(root: &Path, sub: &str) -> std::io::Result<PathBuf> {
 }
 
 /// A file name from mail, safe to use in a folder: no folders, no control characters, no
-/// leading dots (hidden files), at most 200 bytes, never empty.
+/// leading dots (hidden files), no Windows ADS colons or reserved device stems, at most 200 bytes,
+/// never empty.
 pub fn safe_name(name: &str) -> String {
     let last = name.rsplit(['/', '\\']).next().unwrap_or_default();
-    let clean: String = last.chars().filter(|c| !c.is_control()).collect();
-    let clean = clean.trim().trim_start_matches('.').trim();
+    let clean: String = last
+        .chars()
+        .filter(|c| !c.is_control())
+        .map(|c| match c {
+            ':' | '*' | '?' | '"' | '<' | '>' | '|' => '_',
+            _ => c,
+        })
+        .collect();
+    let clean = clean
+        .trim()
+        .trim_start_matches('.')
+        .trim_end_matches(['.', ' '])
+        .trim();
     let mut out = String::new();
     for c in clean.chars() {
         if out.len() + c.len_utf8() > 200 {
             break;
         }
         out.push(c);
+    }
+    let stem = out
+        .split('.')
+        .next()
+        .unwrap_or_default()
+        .trim_end()
+        .to_ascii_uppercase();
+    if matches!(
+        stem.as_str(),
+        "CON"
+            | "PRN"
+            | "AUX"
+            | "NUL"
+            | "COM1"
+            | "COM2"
+            | "COM3"
+            | "COM4"
+            | "COM5"
+            | "COM6"
+            | "COM7"
+            | "COM8"
+            | "COM9"
+            | "LPT1"
+            | "LPT2"
+            | "LPT3"
+            | "LPT4"
+            | "LPT5"
+            | "LPT6"
+            | "LPT7"
+            | "LPT8"
+            | "LPT9"
+    ) {
+        out.insert(0, '_');
     }
     if out.is_empty() {
         "attachment".into()

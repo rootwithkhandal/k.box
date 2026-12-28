@@ -1,9 +1,9 @@
 //! Flags, moves and trash against the fake.
 
-use hyperbox_conformance::jmap::{FakeJmap, email};
-use hyperbox_core::contract::Error;
-use hyperbox_core::contract::model::FlagChanges;
-use hyperbox_core::contract::source::{Action, Applied, Change, MailSource};
+use kbox_conformance::jmap::{FakeJmap, email};
+use kbox_core::contract::Error;
+use kbox_core::contract::model::FlagChanges;
+use kbox_core::contract::source::{Action, Applied, Change, MailSource};
 use serde_json::{Value, json};
 
 use super::client;

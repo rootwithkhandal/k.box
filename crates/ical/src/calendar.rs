@@ -11,9 +11,10 @@ use calcard::icalendar::{
 };
 use calcard::{Entry, Parser};
 use chrono::Datelike;
-use hyperbox_core::contract::calendar::When;
+use kbox_core::contract::calendar::When;
 use jiff::tz::TimeZone;
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 /// Everything with one UID: the series master (or the single event) and the overrides of its
 /// occurrences. A CalDAV resource is one object; an `.ics` export holds many.
@@ -28,7 +29,8 @@ pub struct Object {
     /// The VTIMEZONEs of the source, written back for the TZIDs that the events still name.
     timezones: Vec<Tree>,
     /// Top-level components other than VEVENT and VTIMEZONE (VTODO, X-…), kept as written.
-    components: Vec<Tree>,
+    /// Wrapped in `Arc` so UID-less document components are shared instead of deep-cloned per slot.
+    components: Vec<Arc<Tree>>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -63,7 +65,7 @@ pub(crate) struct Tree {
     children: Vec<Tree>,
 }
 
-const PRODID: &str = "-//Hyperbox//Hyperbox Calendar//EN";
+const PRODID: &str = "-//KBox//KBox Calendar//EN";
 /// iCalendar nests three levels (VCALENDAR > VEVENT > VALARM); deeper input is hostile.
 const MAX_DEPTH: usize = 8;
 
@@ -196,13 +198,16 @@ pub fn parse(bytes: &[u8], floating: &str) -> Result<Parsed, ParseError> {
             object.overrides.extend(changed);
         }
         // Another component goes with the object of its UID; one without a UID (an X-
-        // component) goes with every object of this document.
+        // component) goes with every object of this document up to a quadratic fan-out cap.
+        const MAX_SHARED_PLACEMENTS: usize = 5_000;
+        let mut shared_placements = 0usize;
         for id in others {
             let (Some(component), Some(kept)) =
                 (document.components.get(id as usize), tree(document, id, 0))
             else {
                 continue;
             };
+            let kept = Arc::new(kept);
             let owners: Vec<usize> = match component.uid() {
                 Some(uid) => index
                     .get(uid)
@@ -210,12 +215,21 @@ pub fn parse(bytes: &[u8], floating: &str) -> Result<Parsed, ParseError> {
                     .filter(|s| in_here.contains(s))
                     .into_iter()
                     .collect(),
-                None => here.clone(),
+                None => {
+                    if here.len() > 1 {
+                        let next = shared_placements.saturating_add(here.len());
+                        if next > MAX_SHARED_PLACEMENTS {
+                            continue;
+                        }
+                        shared_placements = next;
+                    }
+                    here.clone()
+                }
             };
             for slot in owners {
                 let object = &mut parsed.objects[slot];
                 object.keep_timezones(component, &timezones);
-                object.components.push(kept.clone());
+                object.components.push(Arc::clone(&kept));
             }
         }
         budget = zones.budget;
@@ -290,8 +304,11 @@ impl Object {
             event.strip(private);
         }
         strip_entries(&mut self.calendar, private);
-        for tree in self.timezones.iter_mut().chain(&mut self.components) {
+        for tree in &mut self.timezones {
             tree.strip(private);
+        }
+        for tree in &mut self.components {
+            Arc::make_mut(tree).strip(private);
         }
     }
 
@@ -720,7 +737,7 @@ impl Zones {
 mod tests {
     use super::*;
     use crate::{Attendee, PartStat, Person, Recurrence};
-    use hyperbox_core::contract::calendar::{CalendarRange, When};
+    use kbox_core::contract::calendar::{CalendarRange, When};
 
     fn calendar(events: &str) -> String {
         format!(

@@ -2,8 +2,8 @@ import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Templates as T
 import QtQuick.Layouts
-import Hyperbox
-import Hyperbox.Ui
+import KBox
+import KBox.Ui
 
 // EventCreate, quick mode. The draft block in the grid is this popup's anchor.
 CalendarQuickCard {

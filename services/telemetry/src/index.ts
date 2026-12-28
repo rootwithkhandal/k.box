@@ -1,4 +1,4 @@
-// The analytics gate behind t.hyperbox.email (docs/adr/0026). The app sends a gzipped batch of
+// The analytics gate behind t.k.box (docs/adr/0026). The app sends a gzipped batch of
 // events; this Worker keeps only what schema.json allows, adds the country that Cloudflare read
 // from the request, and passes the batch to PostHog (EU). The IP address goes nowhere. Once a day
 // it also sends the download count of each release file on GitHub. README.md has the API.
@@ -38,7 +38,12 @@ export default {
 async function batch(req: Request, env: Env): Promise<Response> {
   const ip = req.headers.get("cf-connecting-ip") ?? "unknown";
   if (env.IP_LIMIT && !(await env.IP_LIMIT.limit({ key: ip })).success) return status(429);
-  const body = await read(req);
+  let body: string | undefined;
+  try {
+    body = await read(req);
+  } catch {
+    return status(400);
+  }
   if (body === undefined) return status(413);
   let parsed: unknown;
   try {
@@ -75,27 +80,32 @@ async function batch(req: Request, env: Env): Promise<Response> {
   return status(sent ? 204 : 503);
 }
 
-/** The body, unpacked when gzipped, or undefined when it is too large. */
-async function read(req: Request): Promise<string | undefined> {
-  if (Number(req.headers.get("content-length") ?? "0") > MAX_GZIP) return undefined;
-  const packed = new Uint8Array(await req.arrayBuffer());
-  if (packed.length > MAX_GZIP) return undefined;
-  if (req.headers.get("content-encoding") !== "gzip") return packed.length > MAX_JSON ? undefined : new TextDecoder().decode(packed);
-  const stream = new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"));
-  const reader = stream.getReader();
+async function readBounded(body: ReadableStream<Uint8Array> | null, limit: number): Promise<Uint8Array | undefined> {
+  if (!body) return new Uint8Array();
+  const reader = body.getReader();
   const parts: Uint8Array[] = [];
   let size = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.length;
-    if (size > MAX_JSON) {
+    if (size > limit) {
       await reader.cancel();
       return undefined;
     }
     parts.push(value);
   }
-  return new TextDecoder().decode(concat(parts, size));
+  return concat(parts, size);
+}
+
+/** The body, unpacked when gzipped, or undefined when it is too large. */
+async function read(req: Request): Promise<string | undefined> {
+  if (Number(req.headers.get("content-length") ?? "0") > MAX_GZIP) return undefined;
+  const packed = await readBounded(req.body, MAX_GZIP);
+  if (packed === undefined) return undefined;
+  if (req.headers.get("content-encoding") !== "gzip") return packed.length > MAX_JSON ? undefined : new TextDecoder().decode(packed);
+  const unpacked = await readBounded(new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip")), MAX_JSON);
+  return unpacked === undefined ? undefined : new TextDecoder().decode(unpacked);
 }
 
 function concat(parts: Uint8Array[], size: number): Uint8Array {
@@ -113,6 +123,7 @@ async function posthog(env: Env, batch: unknown[]): Promise<boolean> {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ api_key: env.POSTHOG_KEY, batch }),
+    signal: AbortSignal.timeout(10_000),
   });
   if (!answer.ok) console.error("telemetry: PostHog answered", answer.status);
   return answer.ok;
@@ -123,7 +134,8 @@ type Release = { tag_name?: string; draft?: boolean; assets?: { name?: string; d
 /** One `release_downloads` event per release file: its count so far. */
 export async function releaseDownloads(env: Env): Promise<void> {
   const answer = await fetch(RELEASES, {
-    headers: { accept: "application/vnd.github+json", "user-agent": "hyperbox-telemetry" },
+    headers: { accept: "application/vnd.github+json", "user-agent": "kbox-telemetry" },
+    signal: AbortSignal.timeout(10_000),
   });
   if (!answer.ok) {
     console.error("telemetry: GitHub answered", answer.status);
@@ -153,7 +165,7 @@ function status(code: number): Response {
 /**
  * A crash, a hang, a panic, a logged error or a QML error as PostHog Error Tracking takes it
  * (`$exception`), beside the app's own event. With a stack, PostHog symbolicates the frames and
- * groups by them; without one, the event's place in Hyperbox's source (a file and line, never a
+ * groups by them; without one, the event's place in k.box's source (a file and line, never a
  * message or a path on the person's computer) is its one frame and its fingerprint.
  */
 export function exception(event: string, props: Record<string, unknown>, arch?: unknown): Record<string, unknown> | undefined {
@@ -170,13 +182,13 @@ export function exception(event: string, props: Record<string, unknown>, arch?: 
     level = "fatal";
     if (stack?.kind === "signal") {
       type = stack.signal ?? "Signal";
-      value = `Hyperbox ended with ${type} (screen: ${screen})`;
+      value = `k.box ended with ${type} (screen: ${screen})`;
     } else if (stack?.kind === "hang") {
       type = "Hang";
-      value = `The GUI thread stopped answering and Hyperbox was ended (screen: ${screen})`;
+      value = `The GUI thread stopped answering and k.box was ended (screen: ${screen})`;
     } else {
       type = place || stack ? "Panic" : "Crash";
-      value = stack?.message ?? (place ? `Hyperbox panicked at ${place}` : `Hyperbox ended without a clean quit (screen: ${screen})`);
+      value = stack?.message ?? (place ? `k.box panicked at ${place}` : `k.box ended without a clean quit (screen: ${screen})`);
     }
     if (file) frames = [frame(file, Number(line), "rust")];
     fingerprint = `crash:${place ?? screen}`;
@@ -186,12 +198,12 @@ export function exception(event: string, props: Record<string, unknown>, arch?: 
     fingerprint = `hang:${screen}`;
   } else if (event === "app.panicked" && stack) {
     type = "Panic";
-    value = stack.message ?? "A Hyperbox thread panicked";
+    value = stack.message ?? "A k.box thread panicked";
     fingerprint = "panic";
   } else if (event === "app.error.logged" && typeof props.place === "string") {
     const [file, line] = props.place.split(":");
     type = "LoggedError";
-    value = `Hyperbox logged an error at ${props.place}`;
+    value = `k.box logged an error at ${props.place}`;
     frames = [frame(file, Number(line), "rust")];
     fingerprint = `log:${props.place}`;
   } else if (event === "app.ui.qml.failed" && typeof props.file === "string") {

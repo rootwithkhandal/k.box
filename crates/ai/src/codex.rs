@@ -109,7 +109,7 @@ pub(crate) fn args(task: &Task, schema_file: &std::ffi::OsStr) -> Vec<OsString> 
     let mut args: Vec<OsString> = [
         "exec",
         "--json",
-        // No session files, no git check (the folder is an empty one of Hyperbox's).
+        // No session files, no git check (the folder is an empty one of k.box's).
         "--ephemeral",
         "--skip-git-repo-check",
         // Not the person's config.toml (their MCP servers, hooks, plugins, profiles) nor
@@ -137,11 +137,11 @@ pub(crate) fn args(task: &Task, schema_file: &std::ffi::OsStr) -> Vec<OsString> 
     config(r#"approval_policy="never""#.into());
     config("mcp_servers={}".into());
     // No AGENTS.md from a folder above. The one in CODEX_HOME still loads: Codex has no switch
-    // for it, and a CODEX_HOME of Hyperbox's own would lose the sign-in.
+    // for it, and a CODEX_HOME of k.box's own would lose the sign-in.
     config("project_doc_max_bytes=0".into());
     if task.workspace.is_some() {
-        config("sandbox_workspace_write.network_access=true".into());
-        config(r#"web_search="live""#.into());
+        config("sandbox_workspace_write.network_access=false".into());
+        config(r#"web_search="disabled""#.into());
     } else {
         config(r#"web_search="disabled""#.into());
     }
@@ -325,7 +325,10 @@ fn reconnecting(message: &str) -> Option<(u32, u32)> {
 mod tests {
     use super::*;
     use serde_json::json;
+    #[cfg(unix)]
     use std::os::unix::process::ExitStatusExt;
+    #[cfg(windows)]
+    use std::os::windows::process::ExitStatusExt;
     use std::process::ExitStatus;
 
     fn feed(lines: &[Value]) -> (Box<CodexDialect>, Vec<Event>) {
@@ -338,8 +341,12 @@ mod tests {
     }
 
     fn end(code: i32, stderr: &str) -> End<'_> {
+        #[cfg(unix)]
+        let status = ExitStatus::from_raw(code << 8);
+        #[cfg(windows)]
+        let status = ExitStatus::from_raw(code as u32);
         End {
-            exit: Some(ExitStatus::from_raw(code << 8)),
+            exit: Some(status),
             stderr,
         }
     }
@@ -470,9 +477,9 @@ mod tests {
         assert!(args.iter().any(|a| a == "project_doc_max_bytes=0"));
         assert!(
             args.iter()
-                .any(|a| a == "sandbox_workspace_write.network_access=true")
+                .any(|a| a == "sandbox_workspace_write.network_access=false")
         );
-        assert!(args.iter().any(|a| a == r#"web_search="live""#));
+        assert!(args.iter().any(|a| a == r#"web_search="disabled""#));
     }
 
     #[test]

@@ -4,10 +4,10 @@
 use super::*;
 use crate::calendar::CalendarEvent;
 use crate::calendar_queue::{ActionEnd, LocalChange};
-use hyperbox_core::contract::calendar::{
+use kbox_core::contract::calendar::{
     Change, EventAction, EventEdit, Recurrence, Role, Rsvp, Scope,
 };
-use hyperbox_core::contract::store::ObjectCopy;
+use kbox_core::contract::store::ObjectCopy;
 
 fn ms(text: &str) -> i64 {
     text.parse::<jiff::Timestamp>().unwrap().as_millisecond()

@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Dialogs
 import QtQuick.Layouts
 import QtQuick.Templates as T
-import Hyperbox.Ui
+import KBox.Ui
 
 // The account's icon (AccountIconPicker README, Settings › Accounts › account › Icon): a trigger in
 // the Select field's look with the account's glyph (first letter, library icon, or photo), and a
@@ -26,8 +26,8 @@ Item {
     // Stored photo URL (stays non-empty while a photo is saved, even when a letter or icon is active).
     property url savedAvatar
     property bool avatarFetching: false
-    // Gravatar photos are on (General): the Fetch cell shows.
-    property bool gravatar: true
+    // Gravatar photos are opt-in (General): off by default unless bound on.
+    property bool gravatar: false
     property var search: query => []
     readonly property alias popover: popover
     readonly property alias trigger: trigger

@@ -24,7 +24,12 @@ test("emails, zones, links and slugs", () => {
   fails(() => v.url("http://example.com", "u"), "u");
   fails(() => v.url("https://user:pw@example.com", "u"), "u");
   fails(() => v.url("javascript:alert(1)", "u"), "u");
+  for (const ssrf of ["https://localhost/cal", "https://127.0.0.1/cal", "https://169.254.169.254/latest", "https://10.0.0.1/cal", "https://[::1]/cal", "https://[::ffff:127.0.0.1]/cal"]) {
+    fails(() => v.url(ssrf, "u"), "u");
+  }
   assert.equal(v.url("http://localhost:1/x", "u", true), "http://localhost:1/x");
+  assert.equal(v.webhook({ url: "https://hooks.example.com/b", events: ["created"], secret: "" }).secret, null);
+  fails(() => v.webhook({ url: "https://hooks.example.com/b", events: ["created"], secret: "short" }), "secret");
   fails(() => v.hostSlug("api"), "slug");
   fails(() => v.hostSlug("-ab"), "slug");
   fails(() => v.hostSlug("AB c"), "slug");

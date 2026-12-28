@@ -26,8 +26,11 @@ pub(super) async fn find(
     let (direct, mut records) = (direct.ok().flatten(), records.unwrap_or_default());
     let mut found: Vec<Candidate<String>> = direct
         .map(|value| Candidate {
+            verified: reqwest::Url::parse(&value)
+                .ok()
+                .and_then(|u| u.host_str().map(|h| same_site(h, domain)))
+                .unwrap_or(false),
             value,
-            verified: true,
         })
         .into_iter()
         .collect();

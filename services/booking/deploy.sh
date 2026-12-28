@@ -13,10 +13,17 @@ case "${1:-deploy}" in
     need_account
     # The Google client must be the desktop app's client: the refresh tokens the app uploads
     # belong to it. Values go from the file to wrangler's stdin, never to the terminal.
-    env_file="${HYPERBOX_HOME:-$HOME/.hyperbox}/google.env"
-    value() { sed -n "s/^HYPERBOX_$1=//p" "$env_file" | tr -d '\n'; }
+    env_file="${KBOX_HOME:-$HOME/.kbox}/google.env"
+    value() { sed -n "s/^KBOX_$1=//p" "$env_file" | tr -d '\n'; }
     value GOOGLE_CLIENT_ID | wr secret put GOOGLE_CLIENT_ID
     value GOOGLE_CLIENT_SECRET | wr secret put GOOGLE_CLIENT_SECRET
+    turnstile_secret="$(value TURNSTILE_SECRET || true)"
+    if [ -n "$turnstile_secret" ]; then
+      printf '%s' "$turnstile_secret" | wr secret put TURNSTILE_SECRET
+    elif ! wr secret list | grep -q '"TURNSTILE_SECRET"'; then
+      echo "TURNSTILE_SECRET is missing: set KBOX_TURNSTILE_SECRET in $env_file or run wr secret put TURNSTILE_SECRET." >&2
+      exit 1
+    fi
     if ! wr secret list | grep -q '"MASTER_KEY"'; then
       # Made once. A new key makes every stored credential unreadable: a Worker without the
       # key while the database holds hosts (for example one deployed under another name) must

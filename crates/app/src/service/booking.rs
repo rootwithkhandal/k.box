@@ -3,22 +3,22 @@
 //! while it runs. The screens read [`Snapshot`]s; every call to the service runs on the mail
 //! runtime, never on the GUI thread (docs/adr/0008).
 //!
-//! - Real mode: the service at `HYPERBOX_BOOKING_URL` (else `wire::DEFAULT_URL`); the copy is
+//! - Real mode: the service at `KBOX_BOOKING_URL` (else `wire::DEFAULT_URL`); the copy is
 //!   `booking.json` in the data folder.
-//! - Offline mode (`HYPERBOX_OFFLINE=1`): the copy shows, and every call waits for the network.
-//! - Demo mode: the in-memory [`DemoService`]; `HYPERBOX_DEMO_BOOKING=off` starts with booking off.
+//! - Offline mode (`KBOX_OFFLINE=1`): the copy shows, and every call waits for the network.
+//! - Demo mode: the in-memory [`DemoService`]; `KBOX_DEMO_BOOKING=off` starts with booking off.
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex as StdMutex, OnceLock};
 use std::time::Duration;
 
-use hyperbox_auth::{BOOKING_ACCOUNT, SecretKind};
-use hyperbox_booking::local::{self, Drained, Fetched, Seen};
-use hyperbox_booking::model::*;
-use hyperbox_booking::wire::{HttpWire, Reply, Request, Wire, base_url};
-use hyperbox_booking::{Client, DemoService, Edit, Failure, Local, demo::DEMO_KEY};
-use hyperbox_core::contract::model::{Account, AccountId};
-use hyperbox_core::contract::{BoxFuture, Error};
+use kbox_auth::{BOOKING_ACCOUNT, SecretKind};
+use kbox_booking::local::{self, Drained, Fetched, Seen};
+use kbox_booking::model::*;
+use kbox_booking::wire::{HttpWire, Reply, Request, Wire, base_url};
+use kbox_booking::{Client, DemoService, Edit, Failure, Local, demo::DEMO_KEY};
+use kbox_core::contract::model::{Account, AccountId};
+use kbox_core::contract::{BoxFuture, Error};
 use serde::Serialize;
 use tokio::sync::{Mutex, Notify, broadcast, watch};
 
@@ -44,7 +44,7 @@ pub(crate) enum Reach {
     Ok,
     /// The service cannot be reached (or the computer is offline): the copy shows, edits wait.
     Unreachable,
-    /// The service is busy: Hyperbox tries again.
+    /// The service is busy: k.box tries again.
     Busy,
     /// The key no longer works: "Sign in again" (recovery by email).
     Auth,
@@ -184,7 +184,7 @@ pub(crate) fn bookings() -> &'static Bookings {
             }
             _ => {
                 let now = demo_now(s);
-                let on = std::env::var("HYPERBOX_DEMO_BOOKING").ok().as_deref() != Some("off");
+                let on = std::env::var("KBOX_DEMO_BOOKING").ok().as_deref() != Some("off");
                 let demo = Arc::new(demo_service(now.unwrap_or(0), on));
                 (
                     demo.clone() as Arc<dyn Wire>,
@@ -213,11 +213,11 @@ fn demo_service(now_ms: i64, on: bool) -> DemoService {
     }
 }
 
-/// Every call waits for the network (`HYPERBOX_OFFLINE=1`).
+/// Every call waits for the network (`KBOX_OFFLINE=1`).
 struct Offline;
 
 impl Wire for Offline {
-    fn send(&self, _: Request) -> BoxFuture<'_, hyperbox_booking::Result<Reply>> {
+    fn send(&self, _: Request) -> BoxFuture<'_, kbox_booking::Result<Reply>> {
         Box::pin(std::future::ready(Err(Failure::unreachable())))
     }
 }
@@ -452,7 +452,7 @@ impl Bookings {
     }
 
     async fn refresh(&self, client: &Client, epoch: u64) {
-        let fetched: hyperbox_booking::Result<Fetched> = local::fetch(client).await;
+        let fetched: kbox_booking::Result<Fetched> = local::fetch(client).await;
         let mut state = self.state.lock().await;
         if state.epoch != epoch {
             return;
@@ -534,7 +534,7 @@ impl Bookings {
                 .store(BOOKING_ACCOUNT, SecretKind::BookingKey, key)
                 .await
                 .map_err(|_| {
-                    Refusal::text("Hyperbox could not save the booking key in your keyring.")
+                    Refusal::text("k.box could not save the booking key in your keyring.")
                 })?;
         }
         Ok(())
@@ -805,15 +805,15 @@ impl Bookings {
 }
 
 fn on_in_demo() -> bool {
-    std::env::var("HYPERBOX_DEMO_BOOKING").ok().as_deref() != Some("off")
+    std::env::var("KBOX_DEMO_BOOKING").ok().as_deref() != Some("off")
 }
 
 /// What booking links start with: the demo's `book.<domain>`, else the service's host.
 pub(crate) fn link_base() -> String {
     if service().is_demo() && !matches!(MODE.get(), Some(Mode::Real { offline: true, .. })) {
-        return hyperbox_booking::wire::link_base(hyperbox_booking::demo::DEMO_BASE);
+        return kbox_booking::wire::link_base(kbox_booking::demo::DEMO_BASE);
     }
-    hyperbox_booking::wire::link_base(&base_url())
+    kbox_booking::wire::link_base(&base_url())
 }
 
 /// The computer's IANA zone ("Europe/Berlin"), else UTC.
@@ -890,11 +890,11 @@ impl Service {
         let busy: Vec<serde_json::Value> = events
             .into_iter()
             .filter_map(|(_, event)| {
-                let hyperbox_store::calendar::When::Timed { start, end, .. } = event.when else {
+                let kbox_store::calendar::When::Timed { start, end, .. } = event.when else {
                     return None;
                 };
                 let declined =
-                    event.details.response == Some(hyperbox_core::contract::calendar::Rsvp::No);
+                    event.details.response == Some(kbox_core::contract::calendar::Rsvp::No);
                 if event.details.cancelled || declined {
                     return None;
                 }

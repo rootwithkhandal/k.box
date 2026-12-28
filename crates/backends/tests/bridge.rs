@@ -6,20 +6,20 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use hyperbox_auth::{MemorySecrets, SecretKind, Secrets};
-use hyperbox_backends::{Backends, CERTIFICATE, Pinned, record_certificate};
-use hyperbox_conformance::imap::{FakeImap, PASSWORD, USER};
-use hyperbox_conformance::servers::{Mode, message};
-use hyperbox_conformance::smtp::FakeSmtp;
-use hyperbox_conformance::tls::{Tls, localhost};
-use hyperbox_core::contract::Blocked;
-use hyperbox_core::contract::model::{
+use kbox_auth::{MemorySecrets, SecretKind, Secrets};
+use kbox_backends::{Backends, CERTIFICATE, Pinned, record_certificate};
+use kbox_conformance::imap::{FakeImap, PASSWORD, USER};
+use kbox_conformance::servers::{Mode, message};
+use kbox_conformance::smtp::FakeSmtp;
+use kbox_conformance::tls::{Tls, localhost};
+use kbox_core::contract::Blocked;
+use kbox_core::contract::model::{
     Account, AccountId, Address, CredentialRef, Draft, Endpoint, MailBackend, MailSemantics,
     ProfileId, Security, ServiceConfig, Smtp, SubmitBackend,
 };
-use hyperbox_imap::Fingerprint;
-use hyperbox_store::SqliteStore;
-use hyperbox_sync::{AccountState, DEFAULT_POLL, Engine, OutboxState, Service};
+use kbox_imap::Fingerprint;
+use kbox_store::SqliteStore;
+use kbox_sync::{AccountState, DEFAULT_POLL, Engine, OutboxState, Service};
 use tempfile::TempDir;
 
 const WAIT: Duration = Duration::from_secs(20);

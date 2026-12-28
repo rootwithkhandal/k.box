@@ -1,10 +1,11 @@
 //! A failed `accept` on the loopback listener does not end the sign-in. This file is its own test
 //! binary because it lowers the open-file limit of the process for a moment.
+#![cfg(unix)]
 
 use std::time::Duration;
 
-use hyperbox_auth::{Endpoints, GoogleClient, GoogleOAuth, SignInFailure};
-use hyperbox_core::contract::Error;
+use kbox_auth::{Endpoints, GoogleClient, GoogleOAuth, SignInFailure};
+use kbox_core::contract::Error;
 use tokio::io::AsyncWriteExt;
 use tokio::net::TcpStream;
 use url::Url;
@@ -45,7 +46,7 @@ async fn an_accept_error_does_not_end_the_sign_in() {
         .unwrap()
         .port();
     let oauth = GoogleOAuth::new(
-        GoogleClient::new("hyperbox-test.apps.example.com", None).unwrap(),
+        GoogleClient::new("kbox-test.apps.example.com", None).unwrap(),
         Endpoints {
             authorize: Url::parse("https://accounts.example.com/o/oauth2/auth").unwrap(),
             token: Url::parse(&format!("http://127.0.0.1:{port}/token")).unwrap(),

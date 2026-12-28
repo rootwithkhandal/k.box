@@ -1,23 +1,23 @@
 //! A `Store` that fails on purpose, over a real `SqliteStore`.
 
-use hyperbox_core::contract::calendar::{
+use kbox_core::contract::calendar::{
     ActionEnd, CalendarCheckpoint, CalendarCursor, CalendarInfo, CalendarItem, CalendarRange,
     CalendarSync, CalendarUpdate, Conflict, EventAction, FailedCalendar, LocalChange, NextAction,
     ObjectInfo,
 };
 use std::sync::{Arc, Mutex};
 
-use hyperbox_core::contract::model::{
+use kbox_core::contract::model::{
     Account, AccountId, AttachmentInfo, Flags, FolderId, MessageBody, MessageId, MessageMeta,
     ThreadId, ThreadRow, Timestamp,
 };
-use hyperbox_core::contract::query::Query;
-use hyperbox_core::contract::source::{RemoteFolder, SyncCursor};
-use hyperbox_core::contract::store::{
+use kbox_core::contract::query::Query;
+use kbox_core::contract::source::{RemoteFolder, SyncCursor};
+use kbox_core::contract::store::{
     CachedFile, CachedKind, CachedSearch, Count, ObjectCopy, Page, Store,
 };
-use hyperbox_core::contract::{Error, Result};
-use hyperbox_store::SqliteStore;
+use kbox_core::contract::{Error, Result};
+use kbox_store::SqliteStore;
 use tempfile::TempDir;
 
 /// A store that fails on purpose: `set_message_folders` for one `remote_id`, and `message`.
@@ -162,22 +162,22 @@ impl Store for FailingStore {
         &mut self,
         a: AccountId,
         f: &[RemoteFolder],
-    ) -> Result<Vec<hyperbox_core::contract::model::Folder>> {
+    ) -> Result<Vec<kbox_core::contract::model::Folder>> {
         self.inner.set_folders(a, f)
     }
-    fn folders(&self, a: AccountId) -> Result<Vec<hyperbox_core::contract::model::Folder>> {
+    fn folders(&self, a: AccountId) -> Result<Vec<kbox_core::contract::model::Folder>> {
         self.inner.folders(a)
     }
     fn upsert_message(
         &mut self,
         m: &MessageMeta,
-        b: &hyperbox_core::contract::model::MessageBody,
+        b: &kbox_core::contract::model::MessageBody,
     ) -> Result<MessageId> {
         self.inner.upsert_message(m, b)
     }
     fn upsert_messages(
         &mut self,
-        m: &[(MessageMeta, hyperbox_core::contract::model::MessageBody)],
+        m: &[(MessageMeta, kbox_core::contract::model::MessageBody)],
     ) -> Result<Vec<MessageId>> {
         self.inner.upsert_messages(m)
     }
@@ -281,7 +281,7 @@ impl Store for FailingStore {
     fn thread(
         &self,
         id: ThreadId,
-    ) -> Result<Vec<(MessageMeta, hyperbox_core::contract::model::MessageBody)>> {
+    ) -> Result<Vec<(MessageMeta, kbox_core::contract::model::MessageBody)>> {
         self.inner.thread(id)
     }
     fn draft_counts(
@@ -294,14 +294,14 @@ impl Store for FailingStore {
         &self,
         account: Option<AccountId>,
         limit: u32,
-    ) -> Result<Vec<hyperbox_core::contract::store::DraftHeader>> {
+    ) -> Result<Vec<kbox_core::contract::store::DraftHeader>> {
         self.inner.draft_headers(account, limit)
     }
     fn notification_mail(
         &self,
         account: AccountId,
         ids: &[MessageId],
-    ) -> Result<Vec<hyperbox_core::contract::store::NoticeMessage>> {
+    ) -> Result<Vec<kbox_core::contract::store::NoticeMessage>> {
         self.inner.notification_mail(account, ids)
     }
     fn message(
@@ -310,7 +310,7 @@ impl Store for FailingStore {
     ) -> Result<(
         ThreadId,
         MessageMeta,
-        hyperbox_core::contract::model::MessageBody,
+        kbox_core::contract::model::MessageBody,
     )> {
         if *self.message_fails.lock().unwrap() {
             return Err(Error::Storage("disk full".into()));

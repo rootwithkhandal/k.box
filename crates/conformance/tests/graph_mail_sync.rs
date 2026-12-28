@@ -4,14 +4,14 @@
 //! both link forms Graph sends.
 use std::collections::{BTreeMap, BTreeSet};
 
-use hyperbox_conformance::gmail::FakeToken;
-use hyperbox_conformance::graph_mail::{
+use kbox_conformance::gmail::FakeToken;
+use kbox_conformance::graph_mail::{
     CLIENTS, DRAFTS, Expiry, FakeGraphMail, INBOX, JUNK, PROJECTS, SENT, TOKEN, TRASH,
 };
-use hyperbox_core::contract::Error;
-use hyperbox_core::contract::model::FolderRole;
-use hyperbox_core::contract::source::{Change, Changes, MailSource, RemoteSummary, SyncCursor};
-use hyperbox_graph::{GraphMail, MailboxLimit};
+use kbox_core::contract::Error;
+use kbox_core::contract::model::FolderRole;
+use kbox_core::contract::source::{Change, Changes, MailSource, RemoteSummary, SyncCursor};
+use kbox_graph::{GraphMail, MailboxLimit};
 use serde_json::json;
 
 fn source(fake: &FakeGraphMail) -> GraphMail {
@@ -1054,7 +1054,7 @@ async fn folder_page_falls_back_on_refused_headers_and_maps_errors() {
         matches!(
             err,
             Error::Blocked {
-                reason: hyperbox_core::contract::Blocked::AdminConsent,
+                reason: kbox_core::contract::Blocked::AdminConsent,
                 help: Some(_),
             }
         ),

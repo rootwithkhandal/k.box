@@ -2,7 +2,7 @@
 //! no `Mail.Send`, a mail sync or a calendar read the tenant did not approve). Graph names no
 //! page, so the account's kind says what fixes it:
 //!
-//! - A work or school account (Microsoft 365): its admin may have to approve Hyperbox, so the
+//! - A work or school account (Microsoft 365): its admin may have to approve k.box, so the
 //!   call is `Blocked(AdminConsent)` with the admin-consent page of the client. The card also
 //!   offers "Sign in again".
 //! - A personal account (Outlook.com) has no admin: a new sign-in that allows sending fixes a
@@ -13,9 +13,9 @@
 
 use std::sync::Arc;
 
-use hyperbox_core::contract::source::{MailSubmission, SentCopy};
-use hyperbox_core::contract::{Blocked, BoxFuture, Error, Result};
-use hyperbox_providers::MICROSOFT_365;
+use kbox_core::contract::source::{MailSubmission, SentCopy};
+use kbox_core::contract::{Blocked, BoxFuture, Error, Result};
+use kbox_providers::MICROSOFT_365;
 
 use crate::google::AccountTokens;
 use crate::microsoft_profile;
@@ -74,7 +74,7 @@ impl Consent {
                 reason: Blocked::AdminConsent,
                 ..
             } if (self.personal)() => Error::Auth(
-                "Microsoft did not let Hyperbox send mail. Sign in again and allow it.".into(),
+                "Microsoft did not let KBox send mail. Sign in again and allow it.".into(),
             ),
             Error::Blocked {
                 reason: Blocked::AdminConsent,

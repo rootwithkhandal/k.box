@@ -3,11 +3,11 @@
 //! their names in `identities`; the name of its own address (`sender_name`) and the signatures
 //! (`signatures`, by lowercase address) in `settings`, because they are preferences.
 
-use hyperbox_core::contract::model::{Account, Address, Identity, MessageMeta};
+use kbox_core::contract::model::{Account, Address, Identity, MessageMeta};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use hyperbox_signature::{Design, Policy, Signature, sanitize};
+use kbox_signature::{Design, Policy, Signature, sanitize};
 
 use super::rich::Rich;
 use super::valid_address;
@@ -127,7 +127,7 @@ pub fn stored_signature<'a>(account: &'a Account, email: &str) -> Option<&'a Val
 }
 
 /// The signature of the Account's address `email` as the model reads it (docs/adr/0025): a
-/// signature of the first form is `Custom`. None when it has none, or when a newer Hyperbox
+/// signature of the first form is `Custom`. None when it has none, or when a newer k.box
 /// wrote it.
 pub fn signature(account: &Account, email: &str) -> Option<Signature> {
     Signature::from_stored(stored_signature(account, email)?).ok()
@@ -162,14 +162,14 @@ pub fn sending(stored: &Value) -> Option<Sending> {
             Ok(sig) => {
                 let html = match mail {
                     // The person's own HTML is its mail HTML: the stored copy can come from a
-                    // Hyperbox that dropped images it now keeps.
+                    // k.box that dropped images it now keeps.
                     Some(mail) if sig.design != Design::Custom => mail.to_owned(),
                     _ => crate::signature_editor::mail_html(&sig)?,
                 };
                 let policy = crate::signature_editor::preview::policy(sig.design);
-                (html, hyperbox_signature::text_part(&sig), policy)
+                (html, kbox_signature::text_part(&sig), policy)
             }
-            // A newer Hyperbox wrote it: its mail HTML still goes out as it is.
+            // A newer k.box wrote it: its mail HTML still goes out as it is.
             Err(_) => {
                 let html = mail?.to_owned();
                 let text = Rich::parse(&html).text();
@@ -212,7 +212,7 @@ pub fn set_stored_signature(
     let key = own_address(account, email)?;
     if matches!(
         Signature::from_stored(&stored),
-        Err(hyperbox_signature::StoredError::Invalid)
+        Err(kbox_signature::StoredError::Invalid)
     ) {
         return Err("Could not read the signature.".into());
     }
@@ -382,11 +382,11 @@ pub fn view(account: &Account) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use hyperbox_core::contract::model::{AccountId, Flags, MessageId};
+    use kbox_core::contract::model::{AccountId, Flags, MessageId};
     use serde_json::json;
 
     fn account() -> Account {
-        let mut account = hyperbox_demo::demo_accounts().remove(0);
+        let mut account = kbox_demo::demo_accounts().remove(0);
         account.address = "me@example.com".into();
         account.settings = json!({ "sync_days": 30 });
         account.identities = vec![Identity {
@@ -573,7 +573,7 @@ mod tests {
 
     #[test]
     fn a_first_form_signature_sends_what_it_sent_before() {
-        let html = "<p><b>Hossam Ahmed</b></p><p>Hyperbox</p>";
+        let html = "<p><b>Hossam Ahmed</b></p><p>KBox</p>";
         let sends = sending(&json!({ "html": html, "forNew": true })).unwrap();
         let rich = Rich::parse(html);
         assert_eq!(sends.html, rich.mail_html());
@@ -584,7 +584,7 @@ mod tests {
     #[test]
     fn own_html_sends_the_images_of_any_https_address() {
         let img = "<img src=\"https://example.com/logo.svg?a=1&amp;b=2\">";
-        // The mail HTML an older Hyperbox stored, without the image.
+        // The mail HTML an older k.box stored, without the image.
         let mut stored = json!({
             "v": 2, "design": "custom", "fields": {}, "mail": "<b>Lina</b>",
             "html": format!("<b>Lina</b>{img}<img src=\"http://example.com/p.gif\"><script>x()</script>"),
@@ -615,7 +615,7 @@ mod tests {
         // With no mail HTML, it is made again from the model, its icons on the image host.
         let sends = sending(&designed()).unwrap();
         assert!(sends.html.contains("Lina Haddad"), "{}", sends.html);
-        assert!(sends.html.contains(hyperbox_signature::IMAGE_HOST));
+        assert!(sends.html.contains(kbox_signature::IMAGE_HOST));
         // A newer form still sends its mail HTML.
         let newer =
             json!({ "v": 9, "design": "hologram", "mail": "<p>Lina</p><script>x</script>" });

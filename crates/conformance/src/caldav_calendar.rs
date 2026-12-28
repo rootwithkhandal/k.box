@@ -6,13 +6,13 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, MutexGuard};
 
-use hyperbox_caldav::{CalDav, Quirks};
-use hyperbox_core::contract::calendar::{
+use kbox_caldav::{CalDav, Quirks};
+use kbox_core::contract::calendar::{
     CalendarCapabilities, CalendarCursor, CalendarInfo, CalendarObject, CalendarPage,
     CalendarRange, CalendarSource, ItemKey, Rsvp, WriteResult,
 };
-use hyperbox_core::contract::model::{Account, Endpoint, MailBackend, ProfileId};
-use hyperbox_core::contract::{BoxFuture, Error, Result};
+use kbox_core::contract::model::{Account, Endpoint, MailBackend, ProfileId};
+use kbox_core::contract::{BoxFuture, Error, Result};
 use reqwest::Url;
 use tokio::sync::Notify;
 
@@ -148,7 +148,7 @@ impl CalendarFixture for CalDavFixture {
         account.mail.backend = MailBackend::Imap(Endpoint {
             host: "imap.fastmail.com".into(),
             port: 993,
-            security: hyperbox_core::contract::model::Security::Tls,
+            security: kbox_core::contract::model::Security::Tls,
             user: USER.into(),
         });
         account

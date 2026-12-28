@@ -219,7 +219,7 @@ pub(crate) async fn probe(
     let bad_utf8 = Arc::clone(&transport.bad_utf8);
     let cwd_owned = cwd.to_path_buf();
 
-    let client = Client.v1().name("hyperbox");
+    let client = Client.v1().name("kbox");
     let session_fut = client.connect_with(transport.lines, async move |cx| {
         let init = cx
             .send_request(InitializeRequest::new(ProtocolVersion::V1))
@@ -328,10 +328,10 @@ where
             let bad_utf8 = Arc::clone(&transport.bad_utf8);
             let activity = Arc::clone(&transport.activity);
 
-            let allow_tools = task.workspace.is_some();
+            let workspace = task.workspace.clone();
             let client = Client
                 .v1()
-                .name("hyperbox")
+                .name("kbox")
                 .on_receive_notification(
                     {
                         let events = events.clone();
@@ -346,7 +346,7 @@ where
                 )
                 .on_receive_request(
                     async move |req: RequestPermissionRequest, responder, _cx| {
-                        responder.respond(permission_response(&req.options, allow_tools))
+                        responder.respond(permission_response_for(&req, workspace.as_deref()))
                     },
                     agent_client_protocol::on_receive_request!(),
                 );
@@ -705,22 +705,42 @@ fn tool_output_text(fields: &ToolCallUpdateFields) -> String {
     }
 }
 
+pub(crate) fn permission_response_for(
+    req: &RequestPermissionRequest,
+    workspace: Option<&std::path::Path>,
+) -> RequestPermissionResponse {
+    let locs: Vec<&std::path::Path> = req
+        .tool_call
+        .fields
+        .locations
+        .as_deref()
+        .unwrap_or_default()
+        .iter()
+        .map(|l| l.path.as_path())
+        .collect();
+    let allowed = crate::sandbox::tool_request_allowed(
+        workspace,
+        req.tool_call.fields.kind,
+        req.tool_call.fields.title.as_deref(),
+        req.tool_call.fields.raw_input.as_ref(),
+        &locs,
+    );
+    permission_response(&req.options, allowed)
+}
+
 pub(crate) fn permission_response(
     options: &[PermissionOption],
     allow_tools: bool,
 ) -> RequestPermissionResponse {
-    let preferred = if allow_tools {
-        [
-            PermissionOptionKind::AllowOnce,
-            PermissionOptionKind::AllowAlways,
-        ]
+    let preferred: &[PermissionOptionKind] = if allow_tools {
+        &[PermissionOptionKind::AllowOnce]
     } else {
-        [
+        &[
             PermissionOptionKind::RejectAlways,
             PermissionOptionKind::RejectOnce,
         ]
     };
-    for kind in preferred {
+    for &kind in preferred {
         if let Some(option) = options.iter().find(|opt| opt.kind == kind) {
             return RequestPermissionResponse::new(RequestPermissionOutcome::Selected(
                 SelectedPermissionOutcome::new(option.option_id.clone()),
@@ -792,7 +812,7 @@ pub(crate) fn models_from_config_options(options: &[SessionConfigOption]) -> Vec
     out
 }
 
-/// Builds the ACP `session/prompt` content blocks with Hyperbox's instructions and answer JSON
+/// Builds the ACP `session/prompt` content blocks with k.box's instructions and answer JSON
 /// Schema in the first block, separate from the person's task text in the second block.
 pub(crate) fn build_prompt_blocks(task: &Task, schema_json: &str) -> Vec<ContentBlock> {
     let mut instructions = String::new();
@@ -995,12 +1015,20 @@ mod tests {
         );
     }
 
+    #[cfg(unix)]
     fn write_fake_acp(dir: &Path, name: &str, script_body: &str) -> std::path::PathBuf {
         use std::os::unix::fs::PermissionsExt;
         let path = dir.join(name);
         let full = format!("#!/bin/sh\nPATH=/usr/bin:/bin\nexport PATH\n{script_body}");
         std::fs::write(&path, full).unwrap();
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        path
+    }
+    #[cfg(not(unix))]
+    #[allow(dead_code)]
+    fn write_fake_acp(dir: &Path, name: &str, script_body: &str) -> std::path::PathBuf {
+        let path = dir.join(name);
+        std::fs::write(&path, script_body).unwrap();
         path
     }
 

@@ -1,7 +1,7 @@
-// env: HYPERBOX_CAPTURE_TZ=Europe/Berlin
+// env: KBOX_CAPTURE_TZ=Europe/Berlin
 import QtQuick
 import QtTest
-import Hyperbox
+import KBox
 import "../../../ui/tests/support"
 
 Item {

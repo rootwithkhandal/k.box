@@ -1,8 +1,8 @@
 import QtCore
 import QtQuick
 import QtQuick.Layouts
-import Hyperbox
-import Hyperbox.Ui
+import KBox
+import KBox.Ui
 
 // Settings › Compose › Snippets: text the person puts in a message with ";" or Ctrl ; in the
 // composer. Each has a name, a formatted text and a subject for a message that has none. The

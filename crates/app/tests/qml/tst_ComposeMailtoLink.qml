@@ -1,9 +1,9 @@
 import QtQuick
-import Hyperbox
-import Hyperbox.Ui
+import KBox
+import KBox.Ui
 import "../../../ui/tests/support"
 
-// A mailto: link in a mail opens Hyperbox's own compose (not another mail program) with the
+// A mailto: link in a mail opens k.box's own compose (not another mail program) with the
 // link's addresses, Cc, Bcc, subject and body. The link is untrusted text: odd escapes, unknown
 // or repeated fields and an empty address never throw.
 Item {

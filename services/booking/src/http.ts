@@ -6,6 +6,7 @@ export type ErrorCode =
   | "not_found"
   | "taken"
   | "slug_taken"
+  | "email_taken"
   | "in_use"
   | "gone"
   | "invalid"
@@ -58,16 +59,41 @@ export function errorResponse(e: HttpError): Response {
   return json(e.body(), e.status, headers);
 }
 
+/** Streams a body up to `limit` bytes, canceling immediately if exceeded. */
+export async function readBounded(body: ReadableStream<Uint8Array> | null, limit: number): Promise<Uint8Array | null> {
+  if (!body) return new Uint8Array();
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
+}
+
 /** The JSON body as an object, refusing other types, bodies over `limit` bytes and bad JSON. */
 export async function readJson(req: Request, limit = 64 * 1024): Promise<Record<string, unknown>> {
   const declared = Number(req.headers.get("content-length") ?? "0");
   if (declared > limit) throw new HttpError(413, "bad_request", "The request is too large.");
-  const buf = await req.arrayBuffer();
-  if (buf.byteLength > limit) throw new HttpError(413, "bad_request", "The request is too large.");
-  if (buf.byteLength === 0) return {};
+  const bytes = await readBounded(req.body, limit);
+  if (bytes === null) throw new HttpError(413, "bad_request", "The request is too large.");
+  if (bytes.byteLength === 0) return {};
   let value: unknown;
   try {
-    value = JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(buf));
+    value = JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes));
   } catch {
     throw badRequest("The body is not valid JSON.");
   }

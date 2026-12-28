@@ -1,5 +1,5 @@
 import QtQuick
-import Hyperbox
+import KBox
 import "../../../ui/tests/support"
 
 // A body whose host goes in the turn its need for a page changes (the reader's colors toggle:

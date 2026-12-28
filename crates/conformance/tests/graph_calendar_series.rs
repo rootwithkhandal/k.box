@@ -5,13 +5,13 @@
 //! stops converting and converts again, and one that converts after the snapshot.
 use std::collections::BTreeSet;
 
-use hyperbox_conformance::calendar_suite::{CalendarFixture, Read, Run};
-use hyperbox_conformance::graph::single;
-use hyperbox_conformance::graph_calendar::{GraphFixture, MAIN};
-use hyperbox_conformance::graph_series::{self, zone};
-use hyperbox_core::contract::Error;
-use hyperbox_core::contract::calendar::{CalendarCursor, CalendarRange, Occurrence, When};
-use hyperbox_sync::{AccountState, calendar_window};
+use kbox_conformance::calendar_suite::{CalendarFixture, Read, Run};
+use kbox_conformance::graph::single;
+use kbox_conformance::graph_calendar::{GraphFixture, MAIN};
+use kbox_conformance::graph_series::{self, zone};
+use kbox_core::contract::Error;
+use kbox_core::contract::calendar::{CalendarCursor, CalendarRange, Occurrence, When};
+use kbox_sync::{AccountState, calendar_window};
 use jiff::civil::{Date, DateTime, Time};
 use jiff::tz::TimeZone;
 use jiff::{Timestamp, ToSpan};

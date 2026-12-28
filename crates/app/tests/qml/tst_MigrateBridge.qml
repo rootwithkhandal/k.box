@@ -1,14 +1,14 @@
-// env: HYPERBOX_DATA_DIR=migrate-data
-// env: HYPERBOX_IMPORT_HOME=crates/migrate/tests/fixtures/thunderbird
-// env: HYPERBOX_IMPORT_PLATFORM=linux
+// env: KBOX_DATA_DIR=migrate-data
+// env: KBOX_IMPORT_HOME=crates/migrate/tests/fixtures/thunderbird
+// env: KBOX_IMPORT_PLATFORM=linux
 import QtQuick
-import Hyperbox
+import KBox
 import "../../../ui/tests/support"
 
 // Run by crates/app/tests/qml.rs. The Migrate bridge on a real store of this test's own (a
-// relative HYPERBOX_DATA_DIR is in the test's scratch folder; not the demo, which answers an
+// relative KBOX_DATA_DIR is in the test's scratch folder; not the demo, which answers an
 // empty list) with the Thunderbird fixture as the home it scans: `scanned` lists each profile
-// with its accounts, and each account that Hyperbox can add carries the `found` answer that
+// with its accounts, and each account that k.box can add carries the `found` answer that
 // AddAccount.fill() takes.
 Item {
     id: test

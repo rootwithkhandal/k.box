@@ -33,9 +33,9 @@ use std::time::{Duration, Instant};
 use base64::Engine;
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
-use hyperbox_avatars::{DesktopContacts, FaceStyle, Policy, Resolver};
-use hyperbox_core::contract::model::AccountId;
-use hyperbox_sync::AccountState;
+use kbox_avatars::{DesktopContacts, FaceStyle, Policy, Resolver};
+use kbox_core::contract::model::AccountId;
+use kbox_sync::AccountState;
 use tokio::sync::{OnceCell, oneshot};
 
 use crate::service::service;

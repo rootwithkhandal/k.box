@@ -7,11 +7,11 @@
   <key>CFBundleDevelopmentRegion</key>
   <string>en</string>
   <key>CFBundleExecutable</key>
-  <string>hyperbox</string>
+  <string>k.box</string>
   <key>CFBundleIconFile</key>
-  <string>hyperbox.icns</string>
+  <string>kbox.icns</string>
   <key>CFBundleIconName</key>
-  <string>Hyperbox</string>
+  <string>KBox</string>
   <key>CFBundleIdentifier</key>
   <string>@BUNDLE_ID@</string>
   <key>CFBundleInfoDictionaryVersion</key>

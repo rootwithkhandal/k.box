@@ -17,7 +17,7 @@ use velopack::{UpdateCheck, UpdateInfo, UpdateManager, VelopackApp};
 /// The public repo whose GitHub releases hold the packages and the `releases.linux.json` feed.
 const FEED: &str = "https://github.com/daedlock/hyperbox";
 /// Another feed (a folder or a URL), to test an update before a release.
-const FEED_OVERRIDE: &str = "HYPERBOX_UPDATE_FEED";
+const FEED_OVERRIDE: &str = "KBOX_UPDATE_FEED";
 
 static MANAGER: OnceLock<UpdateManager> = OnceLock::new();
 /// The update found by the last check, kept for the download.
@@ -56,7 +56,7 @@ pub fn metered() -> bool {
 /// The first call in `main()`, before any thread exists. Runs Velopack's install and update
 /// hooks (they exit the process), and applies an update that the last run downloaded but did
 /// not apply (the app then starts again in its new version). Not called for a package install
-/// or a build with `HYPERBOX_DISABLE_AUTOUPDATE=1` (`install.rs`).
+/// or a build with `KBOX_DISABLE_AUTOUPDATE=1` (`install.rs`).
 pub fn startup() {
     let manager = match std::env::var(FEED_OVERRIDE) {
         Ok(feed) if !feed.is_empty() => new_manager(AutoSource::new(&feed)),
@@ -161,6 +161,6 @@ pub fn apply_on_quit() {
     if let Err(e) =
         manager.wait_exit_then_apply_updates(&update, true, restart, Vec::<String>::new())
     {
-        log::error!("cannot apply Hyperbox {}: {e}", update.Version);
+        log::error!("cannot apply KBox {}: {e}", update.Version);
     }
 }

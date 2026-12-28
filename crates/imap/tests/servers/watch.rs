@@ -4,13 +4,13 @@
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use hyperbox_core::contract::model::MailSemantics;
-use hyperbox_core::contract::source::{MailSource, PushKind};
-use hyperbox_imap::{ImapLimits, ImapSource};
+use kbox_core::contract::model::MailSemantics;
+use kbox_core::contract::source::{MailSource, PushKind};
+use kbox_imap::{ImapLimits, ImapSource};
 use tokio::time::timeout;
 
 use crate::imap::World;
-use hyperbox_conformance::servers::message;
+use kbox_conformance::servers::message;
 
 const NO_LIMITS: ImapLimits = ImapLimits {
     bytes: None,

@@ -22,9 +22,9 @@ body:
     id: idea
     attributes:
       label: Your idea
-      description: How Hyperbox could help. A sketch or a screenshot of another app is welcome.
+      description: How k.box could help. A sketch or a screenshot of another app is welcome.
   - type: input
     id: version
     attributes:
-      label: Hyperbox version
+      label: k.box version
       description: Settings → About.

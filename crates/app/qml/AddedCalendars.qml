@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
-import Hyperbox
-import Hyperbox.Ui
+import KBox
+import KBox.Ui
 
 // The calendars a new account connected, under "… is ready" (artboard CalendarConnected): each
 // with its swatch, then where to hide or recolor them. A server color is placed by the

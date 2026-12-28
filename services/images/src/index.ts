@@ -1,4 +1,4 @@
-// The image host behind r2.hyperbox.email: Hyperbox uploads the logos and link icons of
+// The image host behind r2.k.box: k.box uploads the logos and link icons of
 // signatures, so every mail program can show them. Images are public and never change: the name is
 // the SHA-256 of the bytes. README.md has the API.
 
@@ -10,6 +10,8 @@ export interface Env {
   KEY_LIMIT?: RateLimit;
   /** Uploads for each client address: 40 a minute. */
   IP_LIMIT?: RateLimit;
+  /** Reads for each client address: 120 a minute. */
+  READ_LIMIT?: RateLimit;
   PUBLIC_URL: string;
 }
 
@@ -18,7 +20,6 @@ export const MAX_BYTES = 1024 * 1024;
 
 // A key that the app makes on first use and keeps in the keyring: "hbi_" and 32 random bytes,
 // base64url. It is not a secret from the person; it lets the host limit and find one install.
-const KEY = /^hbi_[A-Za-z0-9_-]{43}$/;
 const PATH = /^\/i\/([0-9a-f]{64})\.(png|jpg|gif)$/;
 
 export default {
@@ -36,9 +37,34 @@ export default {
   },
 };
 
+async function readBounded(body: ReadableStream<Uint8Array> | null, limit: number): Promise<Uint8Array | null> {
+  if (!body) return new Uint8Array();
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
+}
+
 async function upload(req: Request, env: Env): Promise<Response> {
-  const key = (req.headers.get("authorization") ?? "").replace(/^Bearer /, "");
-  if (!KEY.test(key)) return error(401, "bad_key");
+  const m = /^Bearer (hbi_[A-Za-z0-9_-]{43})$/.exec(req.headers.get("authorization") ?? "");
+  if (!m) return error(401, "bad_key");
+  const key = m[1];
   const keyHash = await sha256Hex(new TextEncoder().encode(key));
   if (env.KEY_LIMIT && !(await env.KEY_LIMIT.limit({ key: keyHash })).success) return error(429, "rate_limited");
   const ip = req.headers.get("cf-connecting-ip") ?? "unknown";
@@ -46,9 +72,9 @@ async function upload(req: Request, env: Env): Promise<Response> {
 
   const declared = Number(req.headers.get("content-length") ?? "0");
   if (declared > MAX_BYTES) return error(413, "too_large");
-  const bytes = new Uint8Array(await req.arrayBuffer());
+  const bytes = await readBounded(req.body, MAX_BYTES);
+  if (bytes === null) return error(413, "too_large");
   if (bytes.length === 0) return error(400, "empty");
-  if (bytes.length > MAX_BYTES) return error(413, "too_large");
   const format = sniff(bytes);
   if (!format) return error(415, "bad_image");
 
@@ -65,6 +91,8 @@ async function upload(req: Request, env: Env): Promise<Response> {
 }
 
 async function serve(req: Request, env: Env, name: string): Promise<Response> {
+  const ip = req.headers.get("cf-connecting-ip") ?? "unknown";
+  if (env.READ_LIMIT && !(await env.READ_LIMIT.limit({ key: ip })).success) return error(429, "rate_limited");
   const etag = `"${name.slice(2, 66)}"`;
   const headers = new Headers({
     "cache-control": "public, max-age=31536000, immutable",

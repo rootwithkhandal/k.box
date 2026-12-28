@@ -1,15 +1,15 @@
 {
-  "name": "hyperbox-booking",
+  "name": "kbox-booking",
   "main": "src/index.ts",
   "compatibility_date": "2026-10-18",
   "observability": { "enabled": true },
   // Run the Worker next to D1: a page makes about ten queries, and each one is a round trip.
   "placement": { "mode": "smart" },
   "account_id": "d1ece8e0b7b6b95fc45b6b9de46cb192",
-  // book.hyperbox.email is the public address (docs/domain.md). The workers.dev address stays on:
+  // book.k.box is the public address (docs/domain.md). The workers.dev address stays on:
   // app builds from before the domain still call it.
   "workers_dev": true,
-  "routes": [{ "pattern": "book.hyperbox.email", "custom_domain": true }],
+  "routes": [{ "pattern": "book.k.box", "custom_domain": true }],
 
   "d1_databases": [
     {
@@ -39,25 +39,25 @@
     "run_worker_first": ["/", "/api/*", "/booking/*", "/s/*", "/embed.js", "/__dev/*"]
   },
 
-  // Email Sending: notify.hyperbox.email is onboarded on the account (docs/domain.md), so MAIL_FROM can
+  // Email Sending: notify.k.box is onboarded on the account (docs/domain.md), so MAIL_FROM can
   // send. Booking mail has its own subdomain, so its reputation is apart from the domain's own mail.
   "send_email": [{ "name": "EMAIL" }],
 
-  // Bounces and spam complaints of mail from notify.hyperbox.email: the Email Sending event
+  // Bounces and spam complaints of mail from notify.k.box: the Email Sending event
   // subscription "booking-bounces" puts them on this queue (src/email/events.ts).
   "queues": {
     "consumers": [{ "queue": "hyperbox-mail-events", "max_batch_size": 10, "max_retries": 3, "dead_letter_queue": "hyperbox-mail-events-dlq" }]
   },
 
-  // The domain lives only here for the service: hyperbox.email (owner, 2026-11-28).
+  // The domain lives only here for the service: k.box (owner, 2026-11-28).
   "vars": {
     "ENV": "production",
-    "PUBLIC_URL": "https://book.hyperbox.email",
-    "MAIL_FROM": "book@notify.hyperbox.email",
-    "ABUSE_ADDRESS": "abuse@hyperbox.email",
-    // Turnstile widget "Hyperbox Booking" (managed; book.hyperbox.email and the workers.dev address).
+    "PUBLIC_URL": "https://book.k.box",
+    "MAIL_FROM": "book@notify.k.box",
+    "ABUSE_ADDRESS": "contact@khandal.tech",
+    // Turnstile widget "k.box Booking" (managed; book.k.box and the workers.dev address).
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGaLjPFU4jiw5sY4",
-    "SITE_URL": "https://hyperbox.email",
+    "SITE_URL": "https://kbox.khandal.tech",
     "GOOGLE_API_BASE": "https://www.googleapis.com",
     "GOOGLE_TOKEN_URL": "https://oauth2.googleapis.com/token"
   }

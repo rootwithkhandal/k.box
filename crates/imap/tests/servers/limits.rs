@@ -5,14 +5,14 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use hyperbox_core::contract::Error;
-use hyperbox_core::contract::model::{FlagChanges, MailSemantics};
-use hyperbox_core::contract::source::{Action, MailSource};
-use hyperbox_imap::{ImapLimits, ImapSource, Rate};
+use kbox_core::contract::Error;
+use kbox_core::contract::model::{FlagChanges, MailSemantics};
+use kbox_core::contract::source::{Action, MailSource};
+use kbox_imap::{ImapLimits, ImapSource, Rate};
 use tokio::time::{Instant, timeout};
 
 use crate::imap::{PLAIN, World, sync_all};
-use hyperbox_conformance::servers::message;
+use kbox_conformance::servers::message;
 
 const MESSAGES: u32 = 12;
 

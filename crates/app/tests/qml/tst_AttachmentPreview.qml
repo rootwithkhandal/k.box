@@ -2,8 +2,8 @@ import QtCore
 import QtQuick
 import QtQuick.Layouts
 import QtTest
-import Hyperbox
-import Hyperbox.Ui
+import KBox
+import KBox.Ui
 import "../../../ui/tests/support"
 
 // Run by crates/app/tests/qml.rs. Attachment tiles and the previewer
@@ -74,7 +74,7 @@ Item {
 
     TestCase { id: input; when: false }
 
-    readonly property string saveTo: "file:///tmp/hyperbox-preview-test-redlines.txt"
+    readonly property string saveTo: "file:///tmp/kbox-preview-test-redlines.txt"
 
     StepDriver {
         id: driver

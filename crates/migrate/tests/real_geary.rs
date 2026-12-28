@@ -6,8 +6,8 @@
 //! SMTP provider). The files are the apps' own bytes. The expected values are what Geary
 //! shows for each account.
 
-use hyperbox_core::contract::model::Security;
-use hyperbox_migrate::{
+use kbox_core::contract::model::Security;
+use kbox_migrate::{
     AccountKind, Check, FoundAccount, Install, Platform, Roots, Server, SignIn, scan,
 };
 use std::path::Path;

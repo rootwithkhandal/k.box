@@ -16,7 +16,7 @@ pub struct ModelOption {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BackendStatus {
     pub backend: AiBackend,
-    /// `None` when Hyperbox cannot find the backend.
+    /// `None` when k.box cannot find the backend.
     pub install: Option<Install>,
     /// Why there is no `install`.
     pub missing: Option<Missing>,
@@ -32,7 +32,7 @@ pub struct Install {
     pub version: Option<String>,
 }
 
-/// The backend's own sign-in. Hyperbox never reads or stores the account.
+/// The backend's own sign-in. k.box never reads or stores the account.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SignIn {
     Yes,
@@ -67,7 +67,7 @@ impl BackendStatus {
         }
     }
 
-    /// Installed and signed in: Hyperbox can run tasks with it.
+    /// Installed and signed in: k.box can run tasks with it.
     pub fn ready(&self) -> bool {
         self.install.is_some() && self.signed_in == SignIn::Yes
     }

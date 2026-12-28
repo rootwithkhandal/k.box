@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import Hyperbox.Ui
+import KBox.Ui
 import "support"
 
 // Run by crates/app/tests/qml.rs. A composer whose Send waits for the app (`inert` on InlineReply,

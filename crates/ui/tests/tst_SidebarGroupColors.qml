@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtTest
-import Hyperbox.Ui
+import KBox.Ui
 import "support"
 
 // Run by crates/app/tests/qml.rs. A closed calendar group shows five colors, or three when its name

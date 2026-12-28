@@ -74,9 +74,9 @@ function toText(l: Letter): string {
   return parts.join("\n");
 }
 
-/** The sender name: "<Host> via Hyperbox", without characters that would break the header. */
+/** The sender name: "<Host> via k.box", without characters that would break the header. */
 export function fromName(host: string): string {
-  return `${host.replace(/["<>\\\r\n\u0000-\u001F]/g, "").slice(0, 60)} via Hyperbox`;
+  return `${host.replace(/["<>\\\r\n\u0000-\u001F]/g, "").slice(0, 60)} via k.box`;
 }
 
 export interface Context {
@@ -99,7 +99,12 @@ function placeOf(b: StoredBooking, to: "invitee" | "host", hostName: string): st
     const number = l.kind === "phone_invitee" && l.value ? ` (${l.value})` : "";
     return l.kind === "phone_invitee" ? `Phone call · you call ${who}${number}` : `Phone call · ${who} calls you`;
   }
-  if (b.status === "confirmed" && b.place) return b.place;
+  if (b.status === "confirmed" && b.place) {
+    const trustedConference =
+      /^https:\/\/(?:meet\.google\.com|meet\.jit\.si)\/[^\s]+$/.test(b.place) ||
+      (l?.kind === "link" && l.value === b.place);
+    return trustedConference ? b.place : plain(b.place);
+  }
   return l ? locationLabel(l, hostName) : "";
 }
 
@@ -147,8 +152,8 @@ export function render(template: Exclude<Template, "calendar_error">, to: "invit
   if (et.config.allowInviteeCancel) changeButtons.push(["Cancel", `${manage}?action=cancel`]);
   const rebook: [string, string][] = et.active && !et.deleted && et.kind === "standard" ? [["Book another time", eventUrl(env, host.slug, et.slug)]] : [];
   const invite = () => `${et.title} with ${host.name}, ${short(b.start, zone)}`;
-  const footerInvitee = `Sent by Hyperbox for ${host.name}. Reply to this email to reach ${host.name}. If you did not expect this email, report it to abuse@hyperbox.email.`;
-  const footerHost = "Sent by Hyperbox Booking. Manage your bookings in Hyperbox.";
+  const footerInvitee = `Sent by k.box for ${host.name}. Reply to this email to reach ${host.name}. If you did not expect this email, report it to contact@khandal.tech.`;
+  const footerHost = "Sent by k.box Booking. Manage your bookings in k.box.";
   const message = extra.message ? [plain(extra.message)] : [];
 
   let l: Letter;
@@ -180,7 +185,7 @@ export function render(template: Exclude<Template, "calendar_error">, to: "invit
       l = {
         subject: `Booking request: ${b.name}, ${et.title}, ${short(b.start, zone)}`,
         heading: `${b.name} asks to book ${et.title}`,
-        paragraphs: ["Approve or decline the request in Hyperbox. The time is held until you do."],
+        paragraphs: ["Approve or decline the request in k.box. The time is held until you do."],
         details: [...details, ...answers],
         buttons: [],
         footer: footerHost,
@@ -190,7 +195,7 @@ export function render(template: Exclude<Template, "calendar_error">, to: "invit
       l = {
         subject: `Confirm a booking: ${b.name}, ${et.title}, ${short(b.start, zone)}`,
         heading: `${b.name} booked ${et.title}`,
-        paragraphs: ["Booking could not reach your calendar, so this time is held. Sign in to your calendar again in Hyperbox, then approve the booking."],
+        paragraphs: ["Booking could not reach your calendar, so this time is held. Sign in to your calendar again in k.box, then approve the booking."],
         details: [...details, ...answers],
         buttons: [],
         footer: footerHost,
@@ -273,7 +278,7 @@ export function render(template: Exclude<Template, "calendar_error">, to: "invit
 export function renderAbuseReport(to: string, host: HostRow, why: string): Mail {
   const l: Letter = {
     subject: `Booking mail stopped: ${host.slug}`,
-    heading: "Hyperbox stopped a host's booking emails",
+    heading: "k.box stopped a host's booking emails",
     paragraphs: [why, "To lift the stop, see \"Mail abuse\" in services/booking/README.md."],
     details: [
       ["Host id", host.id],
@@ -282,9 +287,9 @@ export function renderAbuseReport(to: string, host: HostRow, why: string): Mail 
       ["Signed up", new Date(host.created_at).toISOString()],
     ],
     buttons: [],
-    footer: "Sent by Hyperbox Booking.",
+    footer: "Sent by k.box Booking.",
   };
-  return { ...mail(l, to, "Hyperbox", null), fromName: "Hyperbox" };
+  return { ...mail(l, to, "k.box", null), fromName: "k.box" };
 }
 
 function mail(l: Letter, to: string, hostName: string, replyTo: string | null): Mail {
@@ -296,47 +301,47 @@ export function renderHostNotice(kind: "calendar_error" | "recovery" | "mail_lim
   const l: Letter =
     kind === "mail_suspended"
       ? {
-          subject: "Hyperbox stopped your booking emails",
+          subject: "k.box stopped your booking emails",
           heading: "Your booking emails are stopped",
           paragraphs: [
-            "A recipient reported a booking email as spam, or too many booking emails bounced. Hyperbox stopped all emails from your booking link to protect the people who get them.",
-            "Bookings still work, but invitees get no confirmations or reminders. To start the emails again, write to support@hyperbox.email.",
+            "A recipient reported a booking email as spam, or too many booking emails bounced. k.box stopped all emails from your booking link to protect the people who get them.",
+            "Bookings still work, but invitees get no confirmations or reminders. To start the emails again, write to contact@khandal.tech.",
           ],
           details: [],
           buttons: [],
-          footer: "Sent by Hyperbox Booking.",
+          footer: "Sent by k.box Booking.",
         }
       : kind === "mail_limit"
       ? {
           subject: "Booking emails wait until tomorrow",
           heading: "Your booking link reached its daily email limit",
           paragraphs: [
-            `Hyperbox sends at most ${extra.cap} emails to invitees each day (UTC) for one booking link. The other emails go out tomorrow.`,
-            "Bookings still work. For a higher limit, write to support@hyperbox.email.",
+            `k.box sends at most ${extra.cap} emails to invitees each day (UTC) for one booking link. The other emails go out tomorrow.`,
+            "Bookings still work. For a higher limit, write to contact@khandal.tech.",
           ],
           details: [],
           buttons: [],
-          footer: "Sent by Hyperbox Booking.",
+          footer: "Sent by k.box Booking.",
         }
       : kind === "calendar_error"
       ? {
           subject: "Booking cannot reach your calendar",
           heading: "Sign in to your calendar again",
           paragraphs: [
-            `Booking cannot reach your ${extra.account ?? ""} calendar. Sign in again in Hyperbox.`,
-            "Until then, your link still works: new bookings are held, and you confirm them in Hyperbox.",
+            `Booking cannot reach your ${extra.account ?? ""} calendar. Sign in again in k.box.`,
+            "Until then, your link still works: new bookings are held, and you confirm them in k.box.",
           ],
           details: [],
           buttons: [],
-          footer: "Sent by Hyperbox Booking.",
+          footer: "Sent by k.box Booking.",
         }
       : {
-          subject: `Your Hyperbox Booking code: ${extra.code}`,
+          subject: `Your k.box Booking code: ${extra.code}`,
           heading: "Your sign-in code",
-          paragraphs: [`Enter this code in Hyperbox: ${extra.code}`, "It works for 15 minutes. If you did not ask for it, ignore this email."],
+          paragraphs: [`Enter this code in k.box: ${extra.code}`, "It works for 15 minutes. If you did not ask for it, ignore this email."],
           details: [],
           buttons: [],
-          footer: "Sent by Hyperbox Booking.",
+          footer: "Sent by k.box Booking.",
         };
-  return mail(l, host.email, "Hyperbox", null);
+  return mail(l, host.email, "k.box", null);
 }

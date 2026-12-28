@@ -22,7 +22,7 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use hyperbox_core::contract::{Error, Result};
+use kbox_core::contract::{Error, Result};
 use reqwest::header::LOCATION;
 use reqwest::{StatusCode, Url};
 
@@ -161,7 +161,12 @@ impl Candidate {
     pub fn typed(url: &str) -> Option<Confirmed> {
         let url = Url::parse(url.trim()).ok()?;
         let host = url.host_str()?.to_ascii_lowercase();
-        if url.scheme() != "https" || !is_host_name(&host) {
+        if url.scheme() != "https"
+            || !url.username().is_empty()
+            || url.password().is_some()
+            || host.parse::<std::net::IpAddr>().is_ok()
+            || !is_host_name(&host)
+        {
             return None;
         }
         Some(Confirmed(Self {

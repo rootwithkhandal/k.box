@@ -1,5 +1,5 @@
 name: Bug report
-description: Hyperbox did something wrong, stopped, or did not start.
+description: k.box did something wrong, stopped, or did not start.
 labels: ["bug", "triage"]
 body:
   - type: markdown
@@ -9,8 +9,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Hyperbox version
-      description: Settings → About, or the first line of `hyperbox.log`.
+      label: k.box version
+      description: Settings → About, or the first line of `kbox.log`.
     validations:
       required: true
   - type: dropdown
@@ -19,7 +19,7 @@ body:
       label: Install type
       options:
         - AppImage (install script or download)
-        - AUR (hyperbox-bin)
+        - AUR (kbox-bin)
         - Source build
         - Other
     validations:
@@ -61,14 +61,14 @@ body:
     id: expected
     attributes:
       label: Expected
-      description: What you expected Hyperbox to do.
+      description: What you expected k.box to do.
     validations:
       required: true
   - type: textarea
     id: actual
     attributes:
       label: Actual
-      description: What Hyperbox did. A screenshot helps; hide personal data first.
+      description: What k.box did. A screenshot helps; hide personal data first.
     validations:
       required: true
   - type: textarea
@@ -76,7 +76,7 @@ body:
     attributes:
       label: Log and crash report
       description: |
-        Attach or paste `hyperbox.log`, and the newest `crash-*.txt` or `hang-*.txt` if there is one. They are in `~/.hyperbox/logs/` (`~/.hyperbox-devel/logs/` for a debug build). Read them and remove personal data first.
+        Attach or paste `kbox.log`, and the newest `crash-*.txt` or `hang-*.txt` if there is one. They are in `~/.kbox/logs/` (`~/.kbox-devel/logs/` for a debug build). Read them and remove personal data first.
       render: text
   - type: checkboxes
     id: privacy

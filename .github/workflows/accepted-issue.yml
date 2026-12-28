@@ -63,7 +63,7 @@ jobs:
               await github.rest.issues.createComment({ ...context.repo, issue_number: pr.number, body: [
                 'Thank you for this fix.',
                 '',
-                'Every pull request to Hyperbox starts from an issue with the `accepted` label. This one does not name such an issue yet, so it stays open for 7 days while a maintainer tries to make the bug happen. ' +
+                'Every pull request to k.box starts from an issue with the `accepted` label. This one does not name such an issue yet, so it stays open for 7 days while a maintainer tries to make the bug happen. ' +
                 'To help, write the steps to reproduce in this description, or open a bug report and add `Closes #<number>` here.',
                 '',
                 'If no accepted issue is named after 7 days, this pull request closes on its own. ' + rule,
@@ -73,7 +73,7 @@ jobs:
             await github.rest.issues.createComment({ ...context.repo, issue_number: pr.number, body: [
               'Thank you for your pull request.',
               '',
-              'Every pull request to Hyperbox starts from an issue with the `accepted` label, and this one does not name such an issue. ' +
+              'Every pull request to k.box starts from an issue with the `accepted` label, and this one does not name such an issue. ' +
               'A feature or a UI change needs an accepted idea and an approved design before code; a bug fix needs a confirmed bug report.',
               '',
               rule + ' Share the idea in [Discussions › Ideas](https://github.com/daedlock/hyperbox/discussions/categories/ideas) or open a bug report. ' +

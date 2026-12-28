@@ -1,6 +1,6 @@
 //! The rows of a file, as the app gives and takes them.
 
-use hyperbox_core::contract::model::{
+use kbox_core::contract::model::{
     CalendarBackend, Identity, MailBackend, MailSemantics, ProfileId, ServiceConfig, SubmitBackend,
     Timestamp,
 };
@@ -52,7 +52,7 @@ pub struct AccountRow {
 pub enum Holder {
     /// The account with this key in the file.
     Account(i64),
-    /// Hyperbox itself (the booking page's key).
+    /// k.box itself (the booking page's key).
     App,
 }
 
@@ -62,6 +62,12 @@ pub struct SignIn {
     pub holder: Holder,
     pub kind: String,
     pub secret: String,
+}
+
+impl Drop for SignIn {
+    fn drop(&mut self) {
+        zeroize::Zeroize::zeroize(&mut self.secret);
+    }
 }
 
 impl std::fmt::Debug for SignIn {

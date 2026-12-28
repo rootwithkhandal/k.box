@@ -14,15 +14,15 @@ use std::sync::Arc;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
-use hyperbox_core::contract::source::{MailSubmission, SentCopy};
-use hyperbox_core::contract::{Blocked, BoxFuture, Error, Result};
+use kbox_core::contract::source::{MailSubmission, SentCopy};
+use kbox_core::contract::{Blocked, BoxFuture, Error, Result};
 use rustls::ClientConfig;
 
 use crate::ImapSource;
 use crate::net::{self, Conn};
 use crate::pin::{self, CertPin, is_loopback};
 use crate::settings::{Credentials, ImapSettings, Secret, Security, Server, bearer_failure, plain};
-use hyperbox_mime::headers;
+use kbox_mime::headers;
 
 /// The SMTP server of an Account as its [`MailSubmission`] (contract v14a).
 pub struct SmtpSubmission {
@@ -149,6 +149,10 @@ async fn send(
         return Err(Error::Rejected("the message has no recipients".into()));
     }
     let data = data(&headers::without_bcc(raw))?;
+    check_envelope(&sender)?;
+    for recipient in &recipients {
+        check_envelope(recipient)?;
+    }
 
     let mut client = Client::connect(server, tls).await?;
     client.authenticate(server, user, secret).await?;
@@ -213,6 +217,19 @@ pub(crate) async fn sign_in(
     let mut client = Client::connect(server, tls).await?;
     client.authenticate(server, user, secret).await?;
     let _ = client.command("QUIT", 221).await;
+    Ok(())
+}
+
+/// Refuses control characters, whitespace, or angle brackets in SMTP envelope addresses.
+fn check_envelope(addr: &str) -> Result<()> {
+    if addr.is_empty()
+        || addr.len() > 254
+        || addr
+            .chars()
+            .any(|c| c.is_control() || c.is_whitespace() || matches!(c, '<' | '>'))
+    {
+        return Err(Error::Rejected("invalid envelope address".into()));
+    }
     Ok(())
 }
 

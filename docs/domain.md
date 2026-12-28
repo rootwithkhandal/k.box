@@ -1,74 +1,74 @@
-# The domain: hyperbox.email
+# Domain and DNS setup
 
-The owner bought `hyperbox.email` at Namecheap on 2026-11-29 (WHOIS privacy on, auto-renew on). Namecheap is the registrar only: its nameservers are `arya.ns.cloudflare.com` and `pete.ns.cloudflare.com`. Make all DNS changes in Cloudflare (the owner's personal account, Free plan, zone id `9a4eba05ee354ee8e2e9d3a1b17f72e4`), never in Namecheap. The old "Redirect Domain" entry at Namecheap has no effect.
+> **Fork notice:** The Cloudflare zone, Worker subdomains, and email routing records below document the original upstream `daedlock/hyperbox` setup. Replace them with your own domain and Cloudflare account before deploying k.box services.
 
-## Names
+## Service hostnames
 
-| Name | What | How |
+| Hostname | Purpose | Configuration |
 | --- | --- | --- |
-| `hyperbox.email` | The landing page (repo `daedlock/hushbox-site`) | Custom domain of the Pages project `hushbox` |
-| `www.hyperbox.email` | 301 to `https://hyperbox.email/<path>` (the query stays) | Redirect rule "www to apex (301)" |
-| `book.hyperbox.email` | The booking service | Custom domain of the Worker `hyperbox-booking` (`routes` in `services/booking/wrangler.jsonc`) |
-| `r2.hyperbox.email` | The image host: logos and link icons of signatures | Custom domain of the Worker `hyperbox-images` (`routes` in `services/images/wrangler.jsonc`), R2 bucket `hyperbox-images` |
-| `hyperbox-booking.hossam-saraya.workers.dev` | The same Worker | Stays on: app builds from before the domain call it |
+| `kbox.khandal.tech` | Docs and landing site | Fork owner site |
+| `book.k.box` | Booking service | Worker `kbox-booking` (`services/booking/wrangler.jsonc`) |
+| `r2.k.box` | Signature logos and link icons | Worker `kbox-images` (`services/images/wrangler.jsonc`), R2 bucket |
+| `t.k.box` | Optional telemetry collector | Worker `kbox-telemetry` (`services/telemetry/wrangler.jsonc`) |
+| `notify.k.box` | Transactional booking mail (`book@notify.k.box`) | Separate subdomain protects apex mail reputation |
 
-The old Worker `hushbox-booking` and the D1 database `hushbox-booking` are not used by the domain. Do not remove them without the owner.
+## Required DNS records
 
-## DNS records
+| Type | Name | Purpose |
+| --- | --- | --- |
+| Worker route | `book`, `r2`, `t` | Managed automatically by Worker custom domains |
+| MX | `@` | Cloudflare Email Routing (`route1/2/3.mx.cloudflare.net`) |
+| TXT | `@` | Single apex SPF record: `v=spf1 include:_spf.mx.cloudflare.net ~all` |
+| TXT | `cf2024-1._domainkey` | DKIM for forwarded mail (managed by Email Routing) |
+| MX / TXT | `cf-bounce` | Bounce return path and SPF for apex Email Sending |
+| TXT | `cf-bounce._domainkey` | DKIM for apex Email Sending (`d=k.box`) |
+| MX / TXT | `cf-bounce.notify` | Bounce return path and SPF for booking mail |
+| TXT | `cf-bounce._domainkey.notify` | DKIM for booking mail (`d=notify.k.box`) |
+| TXT | `_dmarc.notify` | `v=DMARC1; p=reject;` (strict policy for booking mail) |
+| TXT | `_dmarc` | `v=DMARC1; p=quarantine; rua=mailto:dmarc@k.box` |
+| TXT | `@` | `google-site-verification=…` (do not delete once verified) |
 
-| Type | Name | Content | Proxy | Made by | Why |
-| --- | --- | --- | --- | --- | --- |
-| CNAME | `hyperbox.email` | `hushbox-9rr.pages.dev` | on | Pages custom domain | The landing page (Cloudflare flattens the CNAME at the apex) |
-| AAAA | `www` | `100::` | on | by hand | A name for the redirect rule only; no request reaches an origin |
-| (Worker) | `book` | Worker `hyperbox-booking` | on | Worker custom domain | The booking service. Do not edit it by hand |
-| MX | `hyperbox.email` | `route1.mx.cloudflare.net` (94), `route2` (26), `route3` (32) | – | Email Routing | Receives mail for the aliases (see Mail) |
-| TXT | `hyperbox.email` | `v=spf1 include:_spf.mx.cloudflare.net ~all` | – | Email Routing | SPF. The only SPF record of the apex. It covers forwarded mail and Email Sending, which uses the same Cloudflare senders |
-| TXT | `cf2024-1._domainkey` | `v=DKIM1; h=sha256; k=rsa; p=…` | – | Email Routing | DKIM for forwarded mail |
-| MX | `cf-bounce` | `route1/2/3.mx.cloudflare.net` (94, 26, 32) | – | Email Sending | The return path (envelope sender) of sent mail; bounces come back here |
-| TXT | `cf-bounce` | `v=spf1 include:_spf.mx.cloudflare.net ~all` | – | Email Sending | SPF of the return path. It is on a subdomain, so the apex keeps one SPF record |
-| TXT | `cf-bounce._domainkey` | `v=DKIM1; h=sha256; k=rsa; p=…` | – | Email Sending | DKIM of mail from the apex (selector `cf-bounce`, `d=hyperbox.email`), so DMARC aligns |
-| MX | `cf-bounce.notify` | `route1/2/3.mx.cloudflare.net` (94, 26, 32) | – | Email Sending | The return path of booking mail (`book@notify.hyperbox.email`) |
-| TXT | `cf-bounce.notify` | `v=spf1 include:_spf.mx.cloudflare.net ~all` | – | Email Sending | SPF of that return path |
-| TXT | `cf-bounce._domainkey.notify` | `v=DKIM1; h=sha256; k=rsa; p=…` | – | Email Sending | DKIM of booking mail (`d=notify.hyperbox.email`), so DMARC aligns |
-| TXT | `_dmarc.notify` | `v=DMARC1; p=reject;` | – | Email Sending | DMARC of the booking subdomain. It replaces the apex record for `notify`: stricter, and it asks for no reports |
-| TXT | `_dmarc` | `v=DMARC1; p=quarantine; rua=mailto:dmarc@hyperbox.email` | – | by hand | DMARC; reports come to the `dmarc@` alias. Email Sending suggests `v=DMARC1; p=reject;`: we keep ours, because it also asks for reports |
-| TXT | `hyperbox.email` | `google-site-verification=…` | – | Google verification session | Google Search Console owns the domain with it. Never change or delete it |
+## Mail routing and sending
 
-Email Routing and Email Sending make and keep their own records. To see them: `./deploy.sh email routing dns get hyperbox.email` and `./deploy.sh email sending dns get hyperbox.email` (in `services/booking`).
+- **Email Routing:** forward role aliases (`support@`, `security@`, `hello@`, `privacy@`, `abuse@`, `legal@`, `postmaster@`, `dmarc@`) to your verified mailbox. For k.box, public contact and security disclosure go to `contact@khandal.tech`. Keep catch-all off (drop).
+- **Email Sending:** the booking Worker sends transactional mail through its `EMAIL` binding (`MAIL_FROM` in `services/booking/wrangler.jsonc`). On the Cloudflare Workers Free plan, Email Sending delivers only to verified account addresses; sending to external users requires Workers Paid.
 
-## Mail
+Inspect records from `services/booking/`:
 
-**Email Routing** (on since 2026-11-29). Each alias forwards to the owner's address `the owner’s personal address`, a destination address that was verified on 2026-02-20. The catch-all is off (it drops). There is no `noreply@`.
+```sh
+./deploy.sh email routing dns get <domain>
+./deploy.sh email sending dns get <domain>
+```
 
-| Alias | Rule name |
-| --- | --- |
-| `support@hyperbox.email` | `support@ to owner` |
-| `security@hyperbox.email` | `security@ to owner` (the contact in `/.well-known/security.txt`) |
-| `hello@hyperbox.email` | `hello@ to owner` |
-| `privacy@hyperbox.email` | `privacy@ to owner` |
-| `legal@hyperbox.email` | `legal@ to owner` |
-| `abuse@hyperbox.email` | `abuse@ to owner` |
-| `postmaster@hyperbox.email` | `postmaster@ to owner` |
-| `dmarc@hyperbox.email` | `dmarc@ to owner` (DMARC reports) |
+Add a forwarding rule:
 
-To add an alias: `./deploy.sh email routing rules create hyperbox.email --match-type literal --match-field to --match-value <alias>@hyperbox.email --action-type forward --action-value the owner’s personal address --name "<alias>@ to owner"`.
+```sh
+./deploy.sh email routing rules create <domain> \
+  --match-type literal --match-field to --match-value <alias>@<domain> \
+  --action-type forward --action-value <destination> --name "<alias>@ to owner"
+```
 
-**Email Sending** (on since 2026-11-29 for the apex, since 2026-11-30 for `notify.hyperbox.email`). The booking Worker sends from `book@notify.hyperbox.email` through its `EMAIL` binding (`send_email` and `MAIL_FROM` in `services/booking/wrangler.jsonc`). It is transactional mail only. Booking mail has its own subdomain, so a host who abuses it hurts the reputation of `notify` only, never the mail of the apex aliases. On the Workers Free plan, Email Sending delivers only to verified destination addresses of the account; mail to any other person needs the Workers Paid plan (3,000 mails a month included, then $0.35 per 1,000). A refused mail is a failed job that `cron.ts` retries a few times and then stops.
+## HTTPS settings
 
-## HTTPS
+- SSL/TLS mode: **Full (strict)**
+- **Always Use HTTPS:** on
+- Minimum TLS: **1.2** (TLS 1.3 on)
+- **HSTS:** enable only after every hostname serves valid HTTPS
 
-SSL/TLS mode Full (strict), Always Use HTTPS on, minimum TLS 1.2, TLS 1.3 on. HSTS is off: turn it on only when every name above answers over HTTPS.
-
-## Check
+## Verify DNS and endpoints
 
 ```sh
 doh() { curl -s -H 'accept: application/dns-json' "https://cloudflare-dns.com/dns-query?name=$1&type=$2"; }
-doh hyperbox.email NS; doh hyperbox.email MX; doh hyperbox.email TXT; doh _dmarc.hyperbox.email TXT
-doh cf-bounce.hyperbox.email MX; doh cf-bounce.hyperbox.email TXT; doh cf-bounce._domainkey.hyperbox.email TXT
-doh cf-bounce.notify.hyperbox.email MX; doh cf-bounce._domainkey.notify.hyperbox.email TXT; doh _dmarc.notify.hyperbox.email TXT
-curl -sI https://hyperbox.email/ | head -1
-curl -sI https://www.hyperbox.email/x?y=1 | grep -i -e '^HTTP' -e '^location'
-curl -s https://hyperbox.email/.well-known/security.txt
-curl -sI https://book.hyperbox.email/ | grep -i -e '^HTTP' -e '^location'   # 302 to https://hyperbox.email
-curl -sI https://hyperbox-booking.hossam-saraya.workers.dev/ | head -1
+doh <domain> NS
+doh <domain> MX
+doh <domain> TXT
+doh _dmarc.<domain> TXT
+doh cf-bounce.notify.<domain> MX
+doh cf-bounce._domainkey.notify.<domain> TXT
+doh _dmarc.notify.<domain> TXT
+curl -sI https://kbox.khandal.tech/ | head -1
+curl -s https://kbox.khandal.tech/.well-known/security.txt
+curl -sI https://book.k.box/ | grep -i -e '^HTTP' -e '^location'
 ```
+
+*Historical upstream note (do not reuse for k.box):* `daedlock/hyperbox` used Namecheap (`arya.ns.cloudflare.com`, `pete.ns.cloudflare.com`), zone ID `9a4eba05ee354ee8e2e9d3a1b17f72e4`, Pages project `hushbox` (`hushbox-9rr.pages.dev`), and legacy Worker `hushbox-booking` / `kbox-booking.hossam-saraya.workers.dev`.

@@ -52,7 +52,7 @@ pub struct PageHeightsRust {
 }
 
 fn file() -> PathBuf {
-    hyperbox_core::profile::home().join("page-heights.sqlite3")
+    kbox_core::profile::home().join("page-heights.sqlite3")
 }
 
 /// The saved heights in one SQLite file.

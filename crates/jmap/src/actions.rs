@@ -13,10 +13,10 @@
 //! - An Email that the server has no more (`notFound`) is a success: the change has nothing
 //!   left to do, and the next sync removes it.
 
-use hyperbox_core::contract::model::{FlagChanges, Flags};
-use hyperbox_core::contract::source::{Action, Applied};
-use hyperbox_core::contract::{Error, Result};
-use hyperbox_net::Lane;
+use kbox_core::contract::model::{FlagChanges, Flags};
+use kbox_core::contract::source::{Action, Applied};
+use kbox_core::contract::{Error, Result};
+use kbox_net::Lane;
 use serde_json::{Map, Value, json};
 
 use crate::api::{Api, Body, Call};
@@ -153,7 +153,7 @@ fn set_error(refusal: &Value) -> Error {
     let kind = refusal["type"].as_str().unwrap_or("");
     if kind == "rateLimit" {
         return Error::Server {
-            message: "the JMAP server asked Hyperbox to wait".into(),
+            message: "the JMAP server asked k.box to wait".into(),
             retry_after: None,
         };
     }

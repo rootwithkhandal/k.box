@@ -5,15 +5,15 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use hyperbox_conformance::engine::*;
-use hyperbox_conformance::mail::*;
-use hyperbox_conformance::store::file_store;
-use hyperbox_core::contract::calendar::*;
-use hyperbox_core::contract::model::{Address, Draft};
-use hyperbox_core::contract::query::Query;
-use hyperbox_core::contract::session::Session;
-use hyperbox_core::contract::{Blocked, BoxFuture, Error, Result};
-use hyperbox_sync::{AccountState, DEFAULT_POLL, DEFAULT_UNDO_WINDOW, Engine, Event, Service};
+use kbox_conformance::engine::*;
+use kbox_conformance::mail::*;
+use kbox_conformance::store::file_store;
+use kbox_core::contract::calendar::*;
+use kbox_core::contract::model::{Address, Draft};
+use kbox_core::contract::query::Query;
+use kbox_core::contract::session::Session;
+use kbox_core::contract::{Blocked, BoxFuture, Error, Result};
+use kbox_sync::{AccountState, DEFAULT_POLL, DEFAULT_UNDO_WINDOW, Engine, Event, Service};
 
 const HELP: &str = "https://login.example.com/adminconsent?client_id=c";
 
@@ -291,7 +291,7 @@ async fn a_blocked_submission_keeps_the_message_queued_and_the_mail_syncing() {
     assert_eq!(t.engine.account_state(t.account), Some(AccountState::Idle));
     let outbox = t.engine.outbox().await.unwrap();
     assert_eq!(outbox.len(), 1);
-    assert_eq!(outbox[0].state, hyperbox_sync::OutboxState::Queued);
+    assert_eq!(outbox[0].state, kbox_sync::OutboxState::Queued);
 
     parts.submit.script().down = None;
     t.engine.retry_service(t.account, Service::Submit);
@@ -299,12 +299,12 @@ async fn a_blocked_submission_keeps_the_message_queued_and_the_mail_syncing() {
     assert_eq!(parts.submit.script().sent.len(), 1);
     assert!(t.events().iter().any(|e| matches!(
         e,
-        Event::Outbox { id: sent, state: hyperbox_sync::OutboxState::Sent, .. } if *sent == id
+        Event::Outbox { id: sent, state: kbox_sync::OutboxState::Sent, .. } if *sent == id
     )));
 }
 
 /// The block lives in memory: a new engine tries the service once at its start, so an admin
-/// who allowed Hyperbox while it was closed needs no click.
+/// who allowed k.box while it was closed needs no click.
 #[tokio::test(start_paused = true)]
 async fn a_new_engine_tries_a_blocked_service_once() {
     let dir = tempfile::tempdir().unwrap();
@@ -336,7 +336,7 @@ async fn a_new_engine_tries_a_blocked_service_once() {
     engine.shutdown().await;
     drop(engine);
 
-    // Allowed while Hyperbox was closed: the next start syncs.
+    // Allowed while k.box was closed: the next start syncs.
     parts.mail.script().down = None;
     let engine = Engine::open(file_store(&dir), &queue, DEFAULT_UNDO_WINDOW)
         .await

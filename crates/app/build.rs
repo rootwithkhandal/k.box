@@ -33,7 +33,7 @@ fn main() {
     // SAFETY: the C++ build uses the private headers from this same Qt version.
     unsafe {
         let builder = CxxQtBuilder::new_qml_module(
-            QmlModule::new("Hyperbox")
+            QmlModule::new("KBox")
                 .qml_files([
                     "qml/Main.qml",
                     "qml/StartupProblem.qml",
@@ -246,7 +246,7 @@ fn main() {
                 "src/invitation_card.rs",
                 "src/mailboxes.rs",
                 "src/migrate.rs",
-                "src/hyperbox_file.rs",
+                "src/kbox_file.rs",
                 "src/system_setup.rs",
                 "src/page_heights.rs",
                 "src/platform_qml.rs",
@@ -275,6 +275,10 @@ fn main() {
             .cc_builder(|cc| {
                 // Avoid a temporary assembly file for each generated QML source.
                 cc.flag_if_supported("-pipe");
+                // qmlcachegen emits raw UTF-8 in QStringLiteral(...) (e.g. WindowButtons glyphs).
+                if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+                    cc.flag("/utf-8");
+                }
                 cc.include("cpp");
                 // The Objective-C++ files (dock.mm, menubar.mm, window_chrome_macos.mm) keep
                 // their AppKit objects under ARC: without it, an object a getter returns (the menu bar's status
@@ -285,7 +289,7 @@ fn main() {
                 }
                 // QPA delivers platform wheel events and activates the existing Wayland surface.
                 if wayland {
-                    cc.define("HYPERBOX_QT_WAYLAND", None);
+                    cc.define("KBOX_QT_WAYLAND", None);
                 }
                 for module in ["QtCore", "QtGui", "QtWaylandClient", "QtWaylandGlobal"] {
                     let private = qt.private(module);
@@ -349,7 +353,7 @@ impl QtHeaders {
 
 /// Only the publishable CDN key is distributed in the desktop executable.
 fn embed_logo_key(app_dir: &std::path::Path) {
-    const NAME: &str = "HYPERBOX_LOGO_DEV_TOKEN";
+    const NAME: &str = "KBOX_LOGO_DEV_TOKEN";
     let value = env_value(app_dir, NAME).unwrap_or_default();
     let value = value.trim();
     if !value.is_empty() {
@@ -357,7 +361,7 @@ fn embed_logo_key(app_dir: &std::path::Path) {
             value.strip_prefix("pk_").is_some_and(|s| !s.is_empty()
                 && s.bytes()
                     .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))),
-            "HYPERBOX_LOGO_DEV_TOKEN requires a publishable pk_ key"
+            "KBOX_LOGO_DEV_TOKEN requires a publishable pk_ key"
         );
     }
     let output = PathBuf::from(std::env::var_os("OUT_DIR").expect("Cargo output directory"));
@@ -395,7 +399,7 @@ fn windows_resources(app_dir: &std::path::Path) {
         println!("cargo:rustc-link-lib={lib}");
     }
     let debug = std::env::var_os("CARGO_CFG_DEBUG_ASSERTIONS").is_some();
-    let release = match env_value(app_dir, "HYPERBOX_PROFILE")
+    let release = match env_value(app_dir, "KBOX_PROFILE")
         .as_deref()
         .map(str::trim)
     {
@@ -405,17 +409,17 @@ fn windows_resources(app_dir: &std::path::Path) {
     };
     let icons = app_dir.join("../desktop/data/icons/windows");
     let icon = icons.join(if release {
-        "hyperbox.ico"
+        "kbox.ico"
     } else {
-        "hyperbox-dev.ico"
+        "kbox-dev.ico"
     });
     println!("cargo:rerun-if-changed={}", icon.display());
     let out = PathBuf::from(std::env::var_os("OUT_DIR").expect("cargo sets OUT_DIR"));
-    let script = out.join("hyperbox.rc");
+    let script = out.join("k.box.rc");
     let icon_path = icon.display().to_string().replace('\\', "/");
     // The version that main.rs reports, as Explorer's file properties and Task Manager show it.
-    println!("cargo:rerun-if-env-changed=HYPERBOX_VERSION");
-    let version = std::env::var("HYPERBOX_VERSION")
+    println!("cargo:rerun-if-env-changed=KBOX_VERSION");
+    let version = std::env::var("KBOX_VERSION")
         .unwrap_or_else(|_| std::env::var("CARGO_PKG_VERSION").expect("cargo sets the version"));
     let mut numbers = version
         .split(['-', '+'])
@@ -440,13 +444,13 @@ fn windows_resources(app_dir: &std::path::Path) {
            BEGIN\n\
              BLOCK \"040904B0\"\n\
              BEGIN\n\
-               VALUE \"CompanyName\", \"Hyperbox\"\n\
-               VALUE \"FileDescription\", \"Hyperbox\"\n\
+               VALUE \"CompanyName\", \"k.box\"\n\
+               VALUE \"FileDescription\", \"k.box\"\n\
                VALUE \"FileVersion\", \"{version}\"\n\
-               VALUE \"InternalName\", \"hyperbox\"\n\
+               VALUE \"InternalName\", \"k.box\"\n\
                VALUE \"LegalCopyright\", \"GPL-3.0-or-later\"\n\
-               VALUE \"OriginalFilename\", \"hyperbox.exe\"\n\
-               VALUE \"ProductName\", \"Hyperbox\"\n\
+               VALUE \"OriginalFilename\", \"kbox.exe\"\n\
+               VALUE \"ProductName\", \"k.box\"\n\
                VALUE \"ProductVersion\", \"{version}\"\n\
              END\n\
            END\n\
@@ -457,7 +461,7 @@ fn windows_resources(app_dir: &std::path::Path) {
          END\n"
     );
     std::fs::write(&script, resources).expect("write the resource script");
-    let res = out.join("hyperbox.res");
+    let res = out.join("k.box.res");
     let compiler = if cfg!(windows) { "rc" } else { "llvm-rc" };
     let status = Command::new(compiler)
         .arg("/fo")
@@ -466,5 +470,5 @@ fn windows_resources(app_dir: &std::path::Path) {
         .status()
         .unwrap_or_else(|e| panic!("{compiler} did not start: {e}"));
     assert!(status.success(), "{compiler} failed: {status}");
-    println!("cargo:rustc-link-arg-bin=hyperbox={}", res.display());
+    println!("cargo:rustc-link-arg-bin=kbox={}", res.display());
 }

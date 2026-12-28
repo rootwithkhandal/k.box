@@ -40,7 +40,7 @@ pub mod qobject {
         #[qproperty(f64, next_check, READ, NOTIFY, cxx_name = "nextCheck")]
         // The last automatic check did not finish (U9).
         #[qproperty(bool, last_check_failed, READ, NOTIFY, cxx_name = "lastCheckFailed")]
-        // A ready update installs when Hyperbox quits (false: only "Restart to update" installs it).
+        // A ready update installs when k.box quits (false: only "Restart to update" installs it).
         #[qproperty(bool, installs_on_quit, READ, NOTIFY, cxx_name = "installsOnQuit")]
         // A package install: the packager's text, the update command, the Version tag, the source.
         #[qproperty(QString, explanation, READ, CONSTANT)]
@@ -64,7 +64,7 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "restoreLastChecked"]
         fn restore_last_checked(self: Pin<&mut Updates>, ms: f64);
-        /// "Restart to update": the quit that follows applies the update and starts Hyperbox again.
+        /// "Restart to update": the quit that follows applies the update and starts k.box again.
         #[qinvokable]
         #[cxx_name = "prepareRestart"]
         fn prepare_restart(self: &Updates);
@@ -339,7 +339,7 @@ pub fn after_quit() {
         .stderr(std::process::Stdio::null())
         .spawn();
     if let Err(e) = spawned {
-        log::error!("cannot start Hyperbox again: {e}");
+        log::error!("cannot start k.box again: {e}");
     }
 }
 
@@ -505,9 +505,9 @@ impl Worker {
             }
             Ok(Some(found)) => {
                 if self.found.as_ref() != Some(&found.version) {
-                    hyperbox_analytics::record(hyperbox_analytics::Event::Update {
-                        step: hyperbox_analytics::UpdateStep::Found,
-                        to_version: hyperbox_analytics::Version::parse(&found.version),
+                    kbox_analytics::record(kbox_analytics::Event::Update {
+                        step: kbox_analytics::UpdateStep::Found,
+                        to_version: kbox_analytics::Version::parse(&found.version),
                         stage: None,
                     });
                 }
@@ -538,10 +538,10 @@ impl Worker {
                 // Once per run: an offline laptop fails at every check.
                 static TOLD: AtomicBool = AtomicBool::new(false);
                 if !TOLD.swap(true, Ordering::Relaxed) {
-                    hyperbox_analytics::record(hyperbox_analytics::Event::Update {
-                        step: hyperbox_analytics::UpdateStep::Failed,
+                    kbox_analytics::record(kbox_analytics::Event::Update {
+                        step: kbox_analytics::UpdateStep::Failed,
                         to_version: None,
-                        stage: Some(hyperbox_analytics::UpdateStage::Check),
+                        stage: Some(kbox_analytics::UpdateStage::Check),
                     });
                 }
                 self.report(Report {
@@ -592,13 +592,13 @@ impl Worker {
     /// download is quiet: it shows as U9 and starts again at the next check.
     fn downloaded(&mut self, ok: bool) {
         if !ok {
-            hyperbox_analytics::record(hyperbox_analytics::Event::Update {
-                step: hyperbox_analytics::UpdateStep::Failed,
+            kbox_analytics::record(kbox_analytics::Event::Update {
+                step: kbox_analytics::UpdateStep::Failed,
                 to_version: self
                     .found
                     .as_deref()
-                    .and_then(hyperbox_analytics::Version::parse),
-                stage: Some(hyperbox_analytics::UpdateStage::Download),
+                    .and_then(kbox_analytics::Version::parse),
+                stage: Some(kbox_analytics::UpdateStage::Download),
             });
             self.report(Report {
                 state: Some(if self.found.is_some() && !self.install_automatically {
@@ -627,7 +627,7 @@ impl Worker {
     fn refresh_installed(&mut self) {
         let Kind::Package(_) = kind() else { return };
         if let Some(version) = install::installed_package_version()
-            && install::is_newer(&version, hyperbox_core::version())
+            && install::is_newer(&version, kbox_core::version())
         {
             self.report(Report {
                 state: Some("installed"),
@@ -686,7 +686,7 @@ fn check_github() -> Result<Option<Found>, String> {
         .map_err(|e| format!("no runtime: {e}"))?;
     let body = runtime.block_on(async {
         let client = reqwest::Client::builder()
-            .user_agent(format!("Hyperbox/{}", hyperbox_core::version()))
+            .user_agent(format!("KBox/{}", kbox_core::version()))
             .redirect(reqwest::redirect::Policy::none())
             .https_only(true)
             .timeout(Duration::from_secs(20))
@@ -701,12 +701,12 @@ fn check_github() -> Result<Option<Found>, String> {
         if !response.status().is_success() {
             return Err(format!("GitHub answered {}", response.status().as_u16()));
         }
-        response
-            .text()
+        let bytes = kbox_net::public_http::read_bounded(response, 512 * 1024)
             .await
-            .map_err(|_| "GitHub's answer did not arrive".to_owned())
+            .ok_or_else(|| "GitHub's answer did not arrive or was too large".to_owned())?;
+        String::from_utf8(bytes).map_err(|_| "GitHub's answer was not valid UTF-8".to_owned())
     })?;
-    latest_from_json(&body, hyperbox_core::version())
+    latest_from_json(&body, kbox_core::version())
 }
 
 /// The newer release in GitHub's `releases/latest` answer, if it is newer than `current`.

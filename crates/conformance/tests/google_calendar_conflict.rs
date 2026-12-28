@@ -5,13 +5,13 @@
 use std::sync::mpsc;
 use std::time::Duration;
 
-use hyperbox_conformance::calendar_suite::{CalendarFixture, Run};
-use hyperbox_conformance::google_calendar::{FakeGoogle, HOME, basic, rfc3339};
-use hyperbox_core::contract::calendar::{
+use kbox_conformance::calendar_suite::{CalendarFixture, Run};
+use kbox_conformance::google_calendar::{FakeGoogle, HOME, basic, rfc3339};
+use kbox_core::contract::calendar::{
     CalendarRange, Change, EventAction, LocalChange, Rsvp, Scope,
 };
-use hyperbox_core::contract::store::Store;
-use hyperbox_sync::{CalendarOutcome, Event};
+use kbox_core::contract::store::Store;
+use kbox_sync::{CalendarOutcome, Event};
 use serde_json::json;
 
 const E1: &str = "00000000-0000-4000-8000-0000000000e1";
@@ -26,7 +26,7 @@ fn tomorrow() -> i64 {
 }
 
 fn window() -> CalendarRange {
-    hyperbox_sync::calendar_window(jiff::Timestamp::now().as_millisecond()).unwrap()
+    kbox_sync::calendar_window(jiff::Timestamp::now().as_millisecond()).unwrap()
 }
 
 /// The next `n` ends of queued changes.

@@ -4,8 +4,8 @@
 
 use std::time::Duration;
 
-use hyperbox_conformance::servers::message;
-use hyperbox_core::contract::source::MailSource;
+use kbox_conformance::servers::message;
+use kbox_core::contract::source::MailSource;
 use tokio::time::{Instant, timeout};
 
 use crate::connect::FakeClock;

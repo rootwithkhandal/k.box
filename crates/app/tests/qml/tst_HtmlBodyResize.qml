@@ -1,6 +1,6 @@
 import QtQuick
-import Hyperbox
-import Hyperbox.Ui
+import KBox
+import KBox.Ui
 import "../../../ui/tests/support"
 
 // A width change never reloads the page or hides it (owner, 2026-11-12: GitHub and Copilot mail

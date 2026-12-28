@@ -11,15 +11,15 @@ pub mod ffi {
         include!("cxx-qt-lib/qqmlapplicationengine.h");
         type QQmlApplicationEngine = cxx_qt_lib::QQmlApplicationEngine;
         include!("window_chrome.h");
-        fn hyperbox_app_window_chrome_follow(engine: Pin<&mut QQmlApplicationEngine>);
-        fn hyperbox_app_window_chrome_apply();
-        fn hyperbox_app_title_bar_double_click() -> i32;
+        fn kbox_app_window_chrome_follow(engine: Pin<&mut QQmlApplicationEngine>);
+        fn kbox_app_window_chrome_apply();
+        fn kbox_app_title_bar_double_click() -> i32;
         include!("dock.h");
-        fn hyperbox_app_set_dock_badge(label: &QString);
-        fn hyperbox_app_register_with_appkit();
-        fn hyperbox_app_dock_follow_windows(windows_only: bool);
+        fn kbox_app_set_dock_badge(label: &QString);
+        fn kbox_app_register_with_appkit();
+        fn kbox_app_dock_follow_windows(windows_only: bool);
         include!("menubar.h");
-        fn hyperbox_app_menubar_start(
+        fn kbox_app_menubar_start(
             name: &QString,
             title: &QString,
             open: &QString,
@@ -27,15 +27,15 @@ pub mod ffi {
             quit: &QString,
             action: fn(u8),
         );
-        fn hyperbox_app_menubar_show(
+        fn kbox_app_menubar_show(
             image: &[u8],
             image2x: &[u8],
             state: &QString,
             description: &QString,
         );
-        fn hyperbox_app_menubar_set_visible(visible: bool);
-        fn hyperbox_app_quit();
-        fn hyperbox_app_cancel_quit();
-        fn hyperbox_app_answer_quit();
+        fn kbox_app_menubar_set_visible(visible: bool);
+        fn kbox_app_quit();
+        fn kbox_app_cancel_quit();
+        fn kbox_app_answer_quit();
     }
 }
