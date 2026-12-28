@@ -247,12 +247,17 @@ impl Service {
     }
 
     fn start(mode: &Mode) -> Result<Self> {
+        let workers = std::thread::available_parallelism()
+            .map(std::num::NonZeroUsize::get)
+            .unwrap_or(4)
+            .clamp(4, 8);
         let runtime = tokio::runtime::Builder::new_multi_thread()
-            .worker_threads(2)
+            .worker_threads(workers)
             .thread_name("kbox-mail")
             .enable_all()
             .build()
             .map_err(|e| Error::Storage(e.to_string()))?;
+        log::info!("mail runtime started with {workers} worker threads");
         let (parts, keyring, now) = match mode {
             Mode::Demo => (runtime.block_on(Self::demo())?, None, Some(DEMO_NOW)),
             Mode::Real {
@@ -390,6 +395,9 @@ impl Service {
         let store = SqliteStore::open(&path)?;
         let engine = Engine::open(Box::new(store), queue, DEFAULT_UNDO_WINDOW).await?;
         let saved = engine.read(|store| store.accounts()).await?;
+        // Open reader connections before starting sync loops so startup reads do not contend with
+        // initial sync writes on SQLite.
+        let reads = Some(Arc::new(Reads::open(&path)?));
         let mut backends = Backends::new(Some(Arc::clone(&secrets)), google);
         if let Some(microsoft) = microsoft {
             backends = backends.with_microsoft(microsoft);
@@ -411,7 +419,6 @@ impl Service {
             }
             accounts.insert(account.id, account);
         }
-        let reads = Some(Arc::new(Reads::open(&path)?));
         Ok(Parts {
             engine,
             reads,
@@ -1099,10 +1106,12 @@ fn free_tone(taken: &[u8]) -> u8 {
 /// Read connections to the store file for the app (docs/adr/0008). SQLite in WAL mode lets
 /// them read while the engine's connection writes. The mail list has its own connection, so a
 /// folder opens at once even while the sidebar counts or the calendar read; the other reads
-/// share two. The calendar cache has its own writer connection beside them.
+/// share three. The calendar cache has its own writer connection beside them.
+const SHARED_READ_CONNS: usize = 3;
+
 struct Reads {
     list: Mutex<SqliteStore>,
-    connections: [Mutex<SqliteStore>; 2],
+    connections: [Mutex<SqliteStore>; SHARED_READ_CONNS],
     /// One permit per free shared connection: a read waits here, not on one busy connection.
     free: Arc<tokio::sync::Semaphore>,
     calendar_writer: Mutex<SqliteStore>,
@@ -1111,19 +1120,32 @@ struct Reads {
 /// The page cache of each shared read connection and of the calendar writer, in KiB. They read
 /// counts, one thread, calendar items: a few pages each, which the system's file cache holds too.
 /// The engine's writer and the list keep the store's default (`kbox_store::CACHE_KIB`,
-/// 8 MiB), so the store's page cache stays under 22 MiB (it was 40 MiB, and held 24 MB after a
-/// first sync of real mail, 2026-12-09). SQLite sizes one page cache for all the connections of
-/// the process by the sum of their budgets.
+/// 8 MiB), so the store's page cache stays under 24 MiB. SQLite sizes one page cache for all the
+/// connections of the process by the sum of their budgets.
 const SMALL_READ_CACHE_KIB: u32 = 2048;
 
 impl Reads {
     fn open(path: &Path) -> Result<Self> {
         let small = || SqliteStore::open_with_cache(path, SMALL_READ_CACHE_KIB).map(Mutex::new);
+        // Open `list` first so WAL mode and migrations complete before the remaining connections
+        // open in parallel.
+        let list = Mutex::new(SqliteStore::open(path)?);
+        let (c0, c1, c2, calendar_writer) = std::thread::scope(|scope| {
+            let h0 = scope.spawn(small);
+            let h1 = scope.spawn(small);
+            let h2 = scope.spawn(small);
+            let h3 = scope.spawn(small);
+            let join = |h: std::thread::ScopedJoinHandle<'_, Result<Mutex<SqliteStore>>>| {
+                h.join()
+                    .unwrap_or_else(|_| Err(Error::Storage("read connection thread panicked".into())))
+            };
+            (join(h0), join(h1), join(h2), join(h3))
+        });
         Ok(Self {
-            list: Mutex::new(SqliteStore::open(path)?),
-            connections: [small()?, small()?],
-            free: Arc::new(tokio::sync::Semaphore::new(2)),
-            calendar_writer: small()?,
+            list,
+            connections: [c0?, c1?, c2?],
+            free: Arc::new(tokio::sync::Semaphore::new(SHARED_READ_CONNS)),
+            calendar_writer: calendar_writer?,
         })
     }
 

@@ -851,6 +851,13 @@ impl Store for SqliteStore {
 /// connection makes the same new database, it tries again for up to 5 s (rusqlite's busy
 /// timeout).
 fn use_wal(conn: &Connection) -> Result<()> {
+    // Check read-only first so secondary reader connections do not contend for a write lock when
+    // WAL is already enabled.
+    if let Ok(mode) = conn.query_row("PRAGMA journal_mode", [], |r| r.get::<_, String>(0))
+        && mode.eq_ignore_ascii_case("wal")
+    {
+        return Ok(());
+    }
     let deadline = Instant::now() + Duration::from_secs(5);
     loop {
         match conn.pragma_update_and_check(None, "journal_mode", "WAL", |r| r.get::<_, String>(0)) {

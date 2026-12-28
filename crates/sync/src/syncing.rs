@@ -74,7 +74,11 @@ impl Worker {
                     continue;
                 }
                 let map = self.folders_for(&changes).await?;
-                let steps = parse_page(account, changes, &map, Read::History);
+                let steps = tokio::task::spawn_blocking(move || {
+                    parse_page(account, changes, &map, Read::History)
+                })
+                .await
+                .map_err(|e| Error::Storage(format!("a parse task stopped: {e}")))?;
                 let saved = self
                     .db
                     .call(move |s| save(s, account, steps, None, false, false))
@@ -813,7 +817,52 @@ struct ParsedPage {
 }
 
 /// Parses new Messages. One that cannot be parsed is skipped and logged; the batch goes on.
+/// Large pages parse in parallel across CPU cores while preserving message order.
 fn parse_page(
+    account: AccountId,
+    changes: Vec<Change>,
+    folders: &HashMap<String, FolderId>,
+    read: Read,
+) -> ParsedPage {
+    const PARALLEL_THRESHOLD: usize = 8;
+    if changes.len() < PARALLEL_THRESHOLD {
+        return parse_chunk(account, changes, folders, read);
+    }
+    let workers = std::thread::available_parallelism()
+        .map(std::num::NonZeroUsize::get)
+        .unwrap_or(2)
+        .clamp(2, 4)
+        .min(changes.len());
+    let chunk_size = changes.len().div_ceil(workers);
+    let mut chunks = Vec::with_capacity(workers);
+    let mut iter = changes.into_iter();
+    loop {
+        let chunk: Vec<Change> = iter.by_ref().take(chunk_size).collect();
+        if chunk.is_empty() {
+            break;
+        }
+        chunks.push(chunk);
+    }
+    let results: Vec<ParsedPage> = std::thread::scope(|scope| {
+        let handles: Vec<_> = chunks
+            .into_iter()
+            .map(|chunk| scope.spawn(move || parse_chunk(account, chunk, folders, read)))
+            .collect();
+        handles
+            .into_iter()
+            .map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e)))
+            .collect()
+    });
+    let mut merged = ParsedPage::default();
+    for part in results {
+        merged.steps.extend(part.steps);
+        merged.arrivals.extend(part.arrivals);
+        merged.invitations.extend(part.invitations);
+    }
+    merged
+}
+
+fn parse_chunk(
     account: AccountId,
     changes: Vec<Change>,
     folders: &HashMap<String, FolderId>,

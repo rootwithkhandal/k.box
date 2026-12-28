@@ -205,12 +205,16 @@ use serde_json::json;
 use tokio::sync::broadcast::error::{RecvError, TryRecvError};
 
 /// The runtime that fetches images: its own, so a page needs no mail store to show one (a reader
-/// in a test or a capture has none), one thread.
+/// in a test or a capture has none). Scaled lightly across cores to avoid head-of-line blocking.
 pub(crate) fn image_runtime() -> &'static tokio::runtime::Runtime {
     static RUNTIME: std::sync::OnceLock<tokio::runtime::Runtime> = std::sync::OnceLock::new();
     RUNTIME.get_or_init(|| {
+        let workers = std::thread::available_parallelism()
+            .map(std::num::NonZeroUsize::get)
+            .unwrap_or(2)
+            .clamp(2, 4);
         tokio::runtime::Builder::new_multi_thread()
-            .worker_threads(1)
+            .worker_threads(workers)
             .thread_name("images")
             .enable_all()
             .build()

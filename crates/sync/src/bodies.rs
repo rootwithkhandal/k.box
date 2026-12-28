@@ -255,42 +255,55 @@ impl Worker {
             // A burst after a long time offline: the newest few now, the rest in the background.
             messages.sort_by_key(|&(id, _)| std::cmp::Reverse(id.0));
             messages.truncate(AT_ONCE);
-            for (id, _) in messages {
-                let missing = self
-                    .db
-                    .call(move |s| {
-                        let (_, meta, body) = s.store.message(id)?;
-                        Ok(body.missing.then_some(meta.remote_id))
-                    })
-                    .await;
-                let remote_id = match missing {
-                    Ok(Some(remote_id)) => remote_id,
-                    Ok(None) | Err(Error::NotFound(_)) => continue,
-                    Err(e) => {
-                        log::warn!("account {}: new mail bodies: {e}", self.account.0);
-                        break;
+            let missing = self
+                .db
+                .call(move |s| {
+                    let mut remote_ids = Vec::with_capacity(messages.len());
+                    for (id, _) in messages {
+                        match s.store.message(id) {
+                            Ok((_, meta, body)) if body.missing => remote_ids.push(meta.remote_id),
+                            Ok(_) | Err(Error::NotFound(_)) => {}
+                            Err(e) => return Err(e),
+                        }
                     }
-                };
-                let account = self.account;
-                let source = self.source.as_ref();
-                match fetch(
-                    &self.db,
-                    source,
-                    &self.in_flight,
-                    account,
-                    remote_id,
-                    Priority::Reader,
-                )
-                .await
-                {
-                    Ok(Fetched::Saved) => self.emit(Event::ThreadsChanged { account }),
-                    Ok(Fetched::Gone | Fetched::Busy | Fetched::Complete) => {}
-                    // The background download tries again later.
-                    Err(e) => {
-                        log::info!("account {}: a new mail body waits: {e}", account.0);
-                        break;
-                    }
+                    Ok(remote_ids)
+                })
+                .await;
+            let remote_ids = match missing {
+                Ok(ids) => ids,
+                Err(e) => {
+                    log::warn!("account {}: new mail bodies: {e}", self.account.0);
+                    continue;
                 }
+            };
+            if remote_ids.is_empty() {
+                continue;
+            }
+            // Fetch newly arrived bodies concurrently (up to AT_ONCE) so a burst lands faster.
+            let mut tasks = tokio::task::JoinSet::new();
+            for remote_id in remote_ids {
+                let db = self.db.clone();
+                let source = Arc::clone(&self.source);
+                let in_flight = self.in_flight.clone();
+                let account = self.account;
+                tasks.spawn(async move {
+                    fetch(&db, source.as_ref(), &in_flight, account, remote_id, Priority::Reader)
+                        .await
+                });
+            }
+            let account = self.account;
+            let mut saved_any = false;
+            while let Some(joined) = tasks.join_next().await {
+                match joined {
+                    Ok(Ok(Fetched::Saved)) => saved_any = true,
+                    Ok(Ok(Fetched::Gone | Fetched::Busy | Fetched::Complete)) => {}
+                    // The background download tries again later.
+                    Ok(Err(e)) => log::info!("account {}: a new mail body waits: {e}", account.0),
+                    Err(e) => log::warn!("account {}: a new mail task stopped: {e}", account.0),
+                }
+            }
+            if saved_any {
+                self.emit(Event::ThreadsChanged { account });
             }
         }
     }
