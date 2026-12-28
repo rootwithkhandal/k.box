@@ -29,6 +29,7 @@ pub mod html;
 pub mod kbox_file;
 pub mod install;
 pub mod instance;
+pub mod integrations;
 mod invitation_card;
 pub mod keyring;
 pub mod mail_service;

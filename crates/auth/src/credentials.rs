@@ -21,7 +21,7 @@ use windows_sys::Win32::Security::Credentials::{
 };
 use zeroize::Zeroizing;
 
-use crate::secrets::{SecretKind, Secrets};
+use crate::secrets::{SecretKind, Secrets, valid_integration_id};
 
 /// The first part of every name: the app ID of this profile.
 const SERVICE: &str = kbox_core::profile::APP_ID;
@@ -40,6 +40,47 @@ impl Credentials {
     pub async fn ready(&self) -> Result<()> {
         Ok(())
     }
+
+    /// Saves an optional integration secret (API key, token, or webhook URL) in Credential Manager.
+    pub async fn store_integration_secret(&self, id: &str, secret: &str) -> Result<()> {
+        valid_integration_id(id)?;
+        let name = integration_target_name(id);
+        let secret = Zeroizing::new(secret.as_bytes().to_vec());
+        blocking(move || store(&name, &secret)).await
+    }
+
+    /// Reads an optional integration secret from Credential Manager.
+    pub async fn load_integration_secret(&self, id: &str) -> Result<Option<Zeroizing<String>>> {
+        valid_integration_id(id)?;
+        let name = integration_target_name(id);
+        blocking(move || {
+            load(&name)?
+                .map(|bytes| {
+                    String::from_utf8(bytes.to_vec())
+                        .map(Zeroizing::new)
+                        .map_err(|_| {
+                            Error::Storage(
+                                "the integration secret in the Credential Manager is not text"
+                                    .into(),
+                            )
+                        })
+                })
+                .transpose()
+        })
+        .await
+    }
+
+    /// Removes an optional integration secret from Credential Manager.
+    pub async fn delete_integration_secret(&self, id: &str) -> Result<()> {
+        valid_integration_id(id)?;
+        let name = integration_target_name(id);
+        blocking(move || remove_all(&name)).await
+    }
+}
+
+/// The name of an integration secret's credential.
+fn integration_target_name(id: &str) -> String {
+    format!("{SERVICE}/integration/{id}")
 }
 
 /// The name of a secret's credential. Never change it: stored secrets use it.

@@ -156,6 +156,7 @@ Item {
     readonly property alias updateStatus: updateStatus
     readonly property alias bookingPage: bookingPage
     readonly property alias aiPage: aiPage
+    readonly property alias integrationsPage: integrationsPage
     readonly property alias agentPage: agentPage
     readonly property alias connectPage: connectPage
     readonly property alias commandPage: commandPage
@@ -163,7 +164,7 @@ Item {
     readonly property alias importExportPage: importExportPage
     readonly property alias fileImport: fileImport
     readonly property alias keyboardPage: keyboardPage
-    readonly property var sectionPages: [generalPage, appearancePage, keyboardPage, accountsPage, importExportPage, notificationsPage, privacyPage, bookingPage, aiPage, advancedPage, aboutPage]
+    readonly property var sectionPages: [generalPage, appearancePage, keyboardPage, accountsPage, importExportPage, notificationsPage, privacyPage, bookingPage, aiPage, integrationsPage, advancedPage, aboutPage]
 
     // An account was added from Settings, with the calendars it connected.
     signal added(string name, var calendars)
@@ -1832,6 +1833,18 @@ Item {
             if (root.aiView === "agent" && root.agentId >= 0)
                 Agents.loadActivity(root.agentId, agentPage.allActivity ? 500 : 4)
         }
+    }
+
+    // Settings › Integrations: plugins, keyring-backed API tokens, and safe deep-link launchers.
+    IntegrationsPage {
+        id: integrationsPage
+        visible: false
+        radius: root.island ? Theme.radiusMd : 0
+        back: root.narrow ? qsTr("Settings") : ""
+        onBackClicked: root.showList()
+        openUrl: url => root.openUrl(url)
+        onAddAccountRequested: root.adding = true
+        onNotice: (text, error) => root.showToast(text, error)
     }
 
     // Settings › Advanced: message loading, server search and the text editor.

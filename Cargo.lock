@@ -2696,6 +2696,7 @@ dependencies = [
  "kbox-graph",
  "kbox-ical",
  "kbox-imap",
+ "kbox-integrations",
  "kbox-jmap",
  "kbox-mcp",
  "kbox-migrate",
@@ -2727,6 +2728,7 @@ dependencies = [
  "windows-sys 0.61.2",
  "wiremock",
  "x11rb",
+ "zeroize",
  "zip",
 ]
 

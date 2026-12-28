@@ -39,6 +39,20 @@ pub const BOOKING_ACCOUNT: AccountId = AccountId(0);
 /// The id the install's own secrets are kept under (the booking key's too).
 pub const INSTALL_SECRETS: AccountId = BOOKING_ACCOUNT;
 
+/// Checks an integration identifier before using it in a keyring key or attribute.
+pub fn valid_integration_id(id: &str) -> Result<()> {
+    if !id.is_empty()
+        && id.len() <= 64
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+    {
+        Ok(())
+    } else {
+        Err(Error::Storage("invalid integration identifier".into()))
+    }
+}
+
 impl From<GrantId> for SecretKind {
     fn from(grant: GrantId) -> Self {
         match grant {

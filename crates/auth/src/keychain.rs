@@ -16,7 +16,7 @@ use crate::keychain_vault::{
     KeychainStore, ProfileScope, SERVICE, VaultKeychain, VaultState, acquire_file_lock,
     lock_path_in,
 };
-use crate::secrets::{SecretKind, Secrets};
+use crate::secrets::{SecretKind, Secrets, valid_integration_id};
 
 /// The Security framework's "item not found".
 const ERR_SEC_ITEM_NOT_FOUND: i32 = -25300;
@@ -42,6 +42,38 @@ impl Keychain {
     /// The login keychain unlocks with the session; nothing to check.
     pub async fn ready(&self) -> Result<()> {
         Ok(())
+    }
+
+    /// Saves an optional integration secret in the macOS Keychain.
+    pub async fn store_integration_secret(&self, id: &str, secret: &str) -> Result<()> {
+        valid_integration_id(id)?;
+        let account = format!("integration:{id}");
+        set_generic_password(SERVICE, &account, secret.as_bytes())
+            .map_err(|e| keychain_error("save the secret", e))
+    }
+
+    /// Reads an optional integration secret from the macOS Keychain.
+    pub async fn load_integration_secret(&self, id: &str) -> Result<Option<Zeroizing<String>>> {
+        valid_integration_id(id)?;
+        let account = format!("integration:{id}");
+        match get_generic_password(SERVICE, &account) {
+            Ok(bytes) => String::from_utf8(bytes)
+                .map(|s| Some(Zeroizing::new(s)))
+                .map_err(|_| Error::Storage("the integration secret in the Keychain is not text".into())),
+            Err(e) if e.code() == ERR_SEC_ITEM_NOT_FOUND => Ok(None),
+            Err(e) => Err(keychain_error("read the secret", e)),
+        }
+    }
+
+    /// Removes an optional integration secret from the macOS Keychain.
+    pub async fn delete_integration_secret(&self, id: &str) -> Result<()> {
+        valid_integration_id(id)?;
+        let account = format!("integration:{id}");
+        match delete_generic_password(SERVICE, &account) {
+            Ok(()) => Ok(()),
+            Err(e) if e.code() == ERR_SEC_ITEM_NOT_FOUND => Ok(()),
+            Err(e) => Err(keychain_error("remove the secret", e)),
+        }
     }
 }
 

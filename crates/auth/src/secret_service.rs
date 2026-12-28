@@ -6,7 +6,8 @@ use std::collections::HashMap;
 use kbox_core::contract::model::AccountId;
 use kbox_core::contract::{BoxFuture, Error, Result};
 
-use crate::secrets::{SecretKind, Secrets};
+use crate::secrets::{SecretKind, Secrets, valid_integration_id};
+use zeroize::Zeroizing;
 
 /// The desktop keyring through `oo7`: the Secret Service on the host (GNOME Keyring, KWallet),
 /// or the Secret portal's file keyring inside a Flatpak. Each secret is an item in the default
@@ -29,6 +30,41 @@ impl SecretService {
     /// refused unlock, is [`Error::Storage`].
     pub async fn ready(&self) -> Result<()> {
         self.keyring.unlock().await.map_err(keyring_error)
+    }
+
+    /// Saves an optional integration secret in the Secret Service keyring.
+    pub async fn store_integration_secret(&self, id: &str, secret: &str) -> Result<()> {
+        valid_integration_id(id)?;
+        self.keyring.unlock().await.map_err(keyring_error)?;
+        let label = format!("{} integration: {id}", NAMES.label);
+        let attrs = NAMES.integration_attributes(id);
+        self.keyring
+            .create_item(&label, &attrs, oo7::Secret::text(secret), true)
+            .await
+            .map_err(keyring_error)
+    }
+
+    /// Reads an optional integration secret from the Secret Service keyring.
+    pub async fn load_integration_secret(&self, id: &str) -> Result<Option<Zeroizing<String>>> {
+        valid_integration_id(id)?;
+        self.keyring.unlock().await.map_err(keyring_error)?;
+        let attrs = NAMES.integration_attributes(id);
+        let items = self.keyring.search_items(&attrs).await.map_err(keyring_error)?;
+        let Some(item) = items.first() else {
+            return Ok(None);
+        };
+        let secret = item.secret().await.map_err(keyring_error)?;
+        String::from_utf8(secret.as_bytes().to_vec())
+            .map(|s| Some(Zeroizing::new(s)))
+            .map_err(|_| Error::Storage("the integration secret in the keyring is not text".into()))
+    }
+
+    /// Removes an optional integration secret from the Secret Service keyring.
+    pub async fn delete_integration_secret(&self, id: &str) -> Result<()> {
+        valid_integration_id(id)?;
+        self.keyring.unlock().await.map_err(keyring_error)?;
+        let attrs = NAMES.integration_attributes(id);
+        self.keyring.delete(&attrs).await.map_err(keyring_error)
     }
 
     async fn store_secret(&self, account: AccountId, kind: SecretKind, secret: &str) -> Result<()> {
@@ -115,6 +151,15 @@ impl Names {
             ("application", self.application.to_owned()),
             ("account", account.0.to_string()),
             ("kind", kind.name().to_owned()),
+        ])
+    }
+
+    /// The keyring item attributes of an integration secret.
+    fn integration_attributes(&self, id: &str) -> HashMap<&'static str, String> {
+        HashMap::from([
+            ("xdg:schema", "org.kbox.Integration".to_owned()),
+            ("application", self.application.to_owned()),
+            ("integration", id.to_owned()),
         ])
     }
 }
