@@ -1233,7 +1233,7 @@ pub(super) mod tests {
             (
                 SignInError::NotSetUp(ClientError::NotSetUp { file: file.clone() }),
                 "noClient",
-                "Put the k.box Google client in /home/me/.config/kbox/google.env",
+                "One-click Google sign-in is not turned on in this copy of k.box yet.",
             ),
             (
                 SignInError::NotSetUp(ClientError::Exposed {
@@ -1241,7 +1241,7 @@ pub(super) mod tests {
                     mode: 0o644,
                 }),
                 "noClient",
-                "Run chmod 600 on it",
+                "Make it private to your user account",
             ),
             (
                 SignInError::NotSetUp(ClientError::Unreadable {

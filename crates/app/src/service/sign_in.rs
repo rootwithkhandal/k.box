@@ -269,25 +269,41 @@ impl SignInError {
             Issuer::Fastmail => ("Fastmail", String::new()),
         };
         match self {
-            SignInError::NotSetUp(ClientError::NotSetUp { file }) => format!(
-                "{name} sign-in is not set up. Put the KBox {name} client in {}, then try \
-                 again.",
-                file.display()
-            ),
+            SignInError::NotSetUp(ClientError::NotSetUp { file }) => match issuer {
+                Issuer::Google => format!(
+                    "One-click Google sign-in is not turned on in this copy of k.box yet. \
+                     You can use a Google app password, or pick “Use your own Google app” \
+                     to connect. (Setup file: {})",
+                    file.display()
+                ),
+                Issuer::Microsoft => format!(
+                    "One-click Microsoft sign-in is not turned on in this copy of k.box yet. \
+                     Ask the app maintainer for a release with Microsoft sign-in enabled, \
+                     or add your account once it is configured. (Setup file: {})",
+                    file.display()
+                ),
+                Issuer::Fastmail => format!(
+                    "Fastmail sign-in is not ready right now. Try again in a moment. \
+                     (Setup file: {})",
+                    file.display()
+                ),
+            },
             SignInError::NotSetUp(ClientError::Exposed { file, .. }) => format!(
-                "Other users can read {}. Run chmod 600 on it, then try again.",
+                "The sign-in setup file ({}) can be read by other users on this computer. \
+                 Make it private to your user account, then try again.",
                 file.display()
             ),
             SignInError::NotSetUp(ClientError::Unreadable { file, reason }) => format!(
-                "k.box cannot read {} ({reason}). Fix the file, then try again.",
+                "k.box could not open its sign-in setup file ({}). Check the file ({reason}), \
+                 then try again.",
                 file.display()
             ),
             SignInError::BadClient(_) if issuer == Issuer::Fastmail => {
-                "Fastmail does not accept this device's k.box client. Try again.".into()
+                "Fastmail does not accept this device's k.box sign-in setup. Try again.".into()
             }
             SignInError::BadClient(_) => format!(
-                "{name} does not accept the KBox {name} client. Check {client} in the client \
-                 file, then try again."
+                "{name} did not recognize this copy's sign-in settings. Please check \
+                 {client} or download the latest k.box release, then try again."
             ),
             SignInError::AdminPolicy(_) => format!(
                 "The admin of your {} blocks apps that {name} has not verified.",
