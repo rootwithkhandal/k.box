@@ -131,7 +131,10 @@ fn status_key(status: SupportStatus) -> &'static str {
 
 fn entry_json(entry: &CatalogEntry) -> serde_json::Value {
     let secret = secret_spec(entry.id);
-    let uses_account_flow = matches!(entry.id, "gmail" | "outlook" | "protonmail");
+    let uses_account_flow = matches!(
+        entry.id,
+        "gmail" | "outlook" | "protonmail" | "astermail" | "ethermail"
+    );
     let needs_vault_path = entry.id == "obsidian";
     json!({
         "id": entry.id,

@@ -139,6 +139,8 @@ Rectangle {
     // security assessment (CASA) of k.box ends, every Gmail entry opens the app password page,
     // as after a refusal for the limit; the person's own Google app stays a quiet link.
     property bool googleSignIn: false
+    // Microsoft browser OAuth is disabled until a public k.box OAuth app is configured.
+    property bool microsoftSignIn: false
     // Where the Gmail page came from: welcome (the chooser) | address (a typed Google address).
     property string gmailFrom: "welcome"
     // How Google refused this setup's last browser sign-in: none | limit | admin. Set by a refusal,
@@ -705,8 +707,8 @@ Rectangle {
         if (step === "importChoose") return importCount === 1 ? qsTr("Add 1 account") : qsTr("Add %1 accounts").arg(importCount)
         if (step === "importSummary") return qsTr("Open the inbox")
         if (step === "importSignIn") {
-            if (importKind === "google") return qsTr("Continue with Google")
-            if (importKind === "microsoft") return qsTr("Continue with Microsoft")
+            if (importKind === "google") return googleSignIn ? qsTr("Continue with Google") : qsTr("Use app password")
+            if (importKind === "microsoft") return microsoftSignIn ? qsTr("Continue with Microsoft") : qsTr("Use app password")
             return ["password", "connect", "offline", "keyring", "failed"].includes(problemKind) ? qsTr("Try again") : qsTr("Continue")
         }
         if (step === "calendar") return calendarKind === "other_host" ? qsTr("Use %1").arg(calendarHost)
@@ -732,7 +734,7 @@ Rectangle {
         if (step === "address") {
             if (result === "proton") return found.from === "profile" ? qsTr("Set up Bridge") : qsTr("Use Bridge on this computer")
             if (result === "google") return googleSignIn ? qsTr("Continue with Google") : qsTr("Continue")
-            if (result === "microsoft") return qsTr("Continue with Microsoft")
+            if (result === "microsoft") return microsoftSignIn ? qsTr("Continue with Microsoft") : qsTr("Continue")
             if (result === "notFound") return qsTr("Type settings")
             if (result === "unverified" && !confirmed) return qsTr("Use these servers")
             if (!wantsPassword) return qsTr("Continue")
@@ -779,7 +781,10 @@ Rectangle {
         problem = null
         switch (key) {
         case "google": openGmail("welcome"); break
-        case "microsoft": continueWithMicrosoft(); break
+        case "microsoft":
+            if (microsoftSignIn) continueWithMicrosoft()
+            else openMicrosoftPassword("welcome")
+            break
         case "other": step = "address"; break
         }
     }
@@ -887,8 +892,8 @@ Rectangle {
         case "importChoose": return startImport()
         case "importSummary": return openInbox()
         case "importSignIn":
-            if (importKind === "google") return continueWithGoogle()
-            if (importKind === "microsoft") return continueWithMicrosoft()
+            if (importKind === "google") return googleSignIn ? continueWithGoogle() : openGmail("import")
+            if (importKind === "microsoft") return microsoftSignIn ? continueWithMicrosoft() : openMicrosoftPassword("import")
             return connect()
         }
         if (googleState === "refused" || googleState === "refusedAdmin") return useAppPassword()
@@ -937,7 +942,7 @@ Rectangle {
                 return googleSignIn ? continueWithGoogle() : openGmail("address")
             case "microsoft":
                 profile = "microsoft"
-                return continueWithMicrosoft()
+                return microsoftSignIn ? continueWithMicrosoft() : openMicrosoftPassword("address")
             case "notFound":
                 return edit()
             case "proton":
@@ -1097,6 +1102,35 @@ Rectangle {
     }
     // The server form focuses the sending server when the problem is about it.
     property bool focusSmtp: false
+
+    // Opens the IMAP/SMTP app-password setup prefilled for Outlook / Microsoft 365.
+    function openMicrosoftPassword(from) {
+        gmailFrom = from
+        profile = "generic"
+        problem = null
+        found = {
+            profile: "generic",
+            from: "profile",
+            name: "Outlook",
+            settings: {
+                imap: { host: "outlook.office365.com", port: 993, security: "tls" },
+                smtp: { host: "smtp.office365.com", port: 587, security: "starttls" }
+            }
+        }
+        imapHost = "outlook.office365.com"
+        imapPortField.typed = false
+        imapSecurity = "tls"
+        imapPort = 993
+        smtpHost = "smtp.office365.com"
+        smtpPortField.typed = false
+        smtpSecurity = "starttls"
+        smtpPort = 587
+        user = address.trim()
+        password = ""
+        passwordTried = false
+        step = "manual"
+        Qt.callLater(focusStep)
+    }
 
     // "Continue with Google": the keyring first (F12), so the browser never opens for a
     // sign-in that cannot be kept.
@@ -2165,6 +2199,7 @@ Rectangle {
                 Layout.preferredWidth: 300
                 working: root.working
                 googleSignIn: root.googleSignIn
+                microsoftSignIn: root.microsoftSignIn
                 onPicked: key => root.pick(key)
             }
             // MoveIn welcome-file: a quiet way in for a k.box from another computer.
@@ -3006,6 +3041,7 @@ Rectangle {
     component ProviderButtons: ColumnLayout {
         property bool working: false
         property bool googleSignIn: true
+        property bool microsoftSignIn: false
         readonly property alias google: google
         readonly property alias microsoft: microsoft
         readonly property alias other: other
@@ -3017,8 +3053,8 @@ Rectangle {
             variant: "primary"
             size: "lg"
             icon.name: "google"
-            text: parent.googleSignIn ? qsTr("Continue with Google") : qsTr("Continue with Gmail")
-            tooltip: parent.googleSignIn ? "" : qsTr("Uses an app password until Google ends its review of k.box")
+            text: parent.googleSignIn ? qsTr("Continue with Google") : qsTr("Gmail (app password)")
+            tooltip: parent.googleSignIn ? "" : qsTr("Connect Gmail with an app password.")
             // Above: below, it would cover the next choice.
             tooltipAbove: true
             Accessible.description: tooltip
@@ -3030,7 +3066,10 @@ Rectangle {
             Layout.fillWidth: true
             size: "lg"
             icon.name: "microsoft"
-            text: qsTr("Continue with Microsoft")
+            text: parent.microsoftSignIn ? qsTr("Continue with Microsoft") : qsTr("Outlook (app password)")
+            tooltip: parent.microsoftSignIn ? "" : qsTr("Connect Outlook or Microsoft 365 with IMAP/SMTP and an app password.")
+            tooltipAbove: true
+            Accessible.description: tooltip
             enabled: !parent.working
             onClicked: parent.picked("microsoft")
         }

@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import KBox
 import KBox.Ui
 
-// Settings › Integrations: honest catalog of all 28 services from kbox_integrations::registry::CATALOG.
+// Settings › Integrations: honest catalog of all 30 services from kbox_integrations::registry::CATALOG.
 // Non-secret enable flags and the Obsidian vault path live in QtCore.Settings.
 // API tokens, keys, and webhook URLs are stored strictly in the OS keyring through `Integrations`.
 SettingsPage {

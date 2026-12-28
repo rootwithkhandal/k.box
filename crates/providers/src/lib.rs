@@ -9,6 +9,7 @@
 mod address;
 mod aol;
 pub mod discovery;
+mod ethermail;
 mod fastmail;
 mod generic;
 mod gmx;
@@ -29,6 +30,7 @@ use kbox_core::contract::model::{
 
 pub use address::{domain_of, is_address, is_host, local_part};
 pub use aol::AOL;
+pub use ethermail::ETHERMAIL;
 pub use fastmail::FASTMAIL;
 pub use generic::GENERIC;
 pub use gmx::{GMX_COM, GMX_NET};
@@ -56,6 +58,7 @@ pub const PROFILES: &[&Profile] = &[
     &WEB_DE,
     &YANDEX,
     &PROTON,
+    &ETHERMAIL,
 ];
 
 /// One mail provider.
@@ -320,6 +323,7 @@ mod tests {
             ("lina@ProtonMail.com", "proton"),
             ("lina@protonmail.ch", "proton"),
             ("lina@pm.me", "proton"),
+            ("lina@ethermail.io", "ethermail"),
         ] {
             assert_eq!(by_address(address).key, key, "{address}");
         }
