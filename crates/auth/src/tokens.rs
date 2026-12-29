@@ -220,7 +220,7 @@ impl Tokens {
         let Some((secrets, account, kind)) = self.keyring.clone() else {
             return;
         };
-        let token = refresh_token.to_owned();
+        let token = Zeroizing::new(refresh_token.to_owned());
         let _ = tokio::spawn(async move {
             if let Err(e) = secrets.store(account, kind, &token).await {
                 log::error!(

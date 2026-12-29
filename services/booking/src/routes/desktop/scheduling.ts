@@ -6,6 +6,7 @@ import { isDev } from "../../env.ts";
 import { HttpError, invalid, json, notFound, readJson } from "../../http.ts";
 import { randomId, randomSlug } from "../../ids.ts";
 import type { EventType } from "../../model.ts";
+import { clientIp, pageLimit } from "../../ratelimit.ts";
 import type { Route } from "../../router.ts";
 import * as v from "../../validate.ts";
 import { eventTypeView, singleUrl } from "../../views.ts";
@@ -79,6 +80,7 @@ export async function deleteEventType(r: Route, host: HostRow): Promise<Response
 }
 
 export async function singleUse(r: Route, host: HostRow): Promise<Response> {
+  await pageLimit(r.env, "single-use", `${host.id}:${clientIp(r.req)}`, r.now);
   const et = await liveEventType(r, host);
   const token = randomId(18);
   await r.env.DB.prepare("INSERT INTO single_use (token, host_id, event_type_id, created_at) VALUES (?, ?, ?, ?)").bind(token, host.id, et.id, r.now).run();
@@ -86,6 +88,7 @@ export async function singleUse(r: Route, host: HostRow): Promise<Response> {
 }
 
 export async function oneOff(r: Route, host: HostRow): Promise<Response> {
+  await pageLimit(r.env, "one-off", `${host.id}:${clientIp(r.req)}`, r.now);
   const input = v.oneOff(await readJson(r.req), isDev(r.env));
   const config = v.eventConfig(
     { durations: [input.duration], locations: [input.location], fixedSlots: input.slots, minNotice: 0, allowInviteeReschedule: false },

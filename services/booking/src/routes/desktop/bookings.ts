@@ -126,6 +126,7 @@ export async function rescheduleBooking(r: Route, host: HostRow): Promise<Respon
 }
 
 export async function askReschedule(r: Route, host: HostRow): Promise<Response> {
+  await pageLimit(r.env, "ask-reschedule", `${host.id}:${clientIp(r.req)}`, r.now);
   const id = pathParam(r.params.id, ID);
   const msg = v.message(await readJson(r.req));
   const b = await bookingById(r.env.DB, host.id, id);

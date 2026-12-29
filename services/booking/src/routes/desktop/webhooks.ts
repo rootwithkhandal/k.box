@@ -54,6 +54,7 @@ export async function getWebhook(r: Route, host: HostRow): Promise<Response> {
 }
 
 export async function putWebhook(r: Route, host: HostRow): Promise<Response> {
+  await pageLimit(r.env, "webhook-put", `${host.id}:${clientIp(r.req)}`, r.now);
   const id = v.appId(r.params.id, "id");
   const input = v.webhook(await readJson(r.req), isDev(r.env));
   const old = await findWebhook(r, host, id);

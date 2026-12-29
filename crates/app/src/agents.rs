@@ -108,7 +108,7 @@ pub fn executable() -> String {
 /// background when none runs. Returns the exit code.
 pub fn relay(args: &[String]) -> i32 {
     let Some(key) = kbox_mcp::relay::key_argument(args) else {
-        eprintln!("kbox mcp: give the key: kbox mcp --key <key> (Settings › AI makes it)");
+        eprintln!("kbox mcp: set KBOX_MCP_KEY (Settings › AI makes the config)");
         return 2;
     };
     let mut start = std::process::Command::new(executable());
