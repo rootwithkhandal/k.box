@@ -140,11 +140,13 @@ impl Worker {
             // A foreground IMAP page may have learned new UID aliases between background pages.
             let cursor = self.db.call(move |s| current_cursor(s, account)).await?;
             // An explicit open can interrupt a slow read. The checkpoint has not advanced.
+            let fetch_started = std::time::Instant::now();
             let page = tokio::select! {
                 biased;
                 () = self.signals.foreground_waiting.notified() => continue,
                 page = self.source.sync(cursor.as_ref(), PAGE) => page,
             };
+            let fetch_elapsed = fetch_started.elapsed();
             let page = match page {
                 // At most once per call, so a server that keeps refusing cannot loop.
                 Err(Error::CursorExpired(reason)) if cursor.is_some() && !restarted => {
@@ -176,15 +178,29 @@ impl Worker {
             }
             let map = folders.clone();
             let read = if full { Read::History } else { Read::Changes };
+            let item_count = page.changes.len();
+            let parse_started = std::time::Instant::now();
             let steps =
                 tokio::task::spawn_blocking(move || parse_page(account, page.changes, &map, read))
                     .await
                     .map_err(|e| Error::Storage(format!("a parse task stopped: {e}")))?;
+            let parse_elapsed = parse_started.elapsed();
             let next = page.cursor.clone();
+            let store_started = std::time::Instant::now();
             let mut saved = self
                 .db
                 .call(move |s| save(s, account, steps, Some(&next), full, collect))
                 .await?;
+            let store_elapsed = store_started.elapsed();
+            crate::profiler::PageProfile {
+                account,
+                full,
+                items: item_count,
+                fetch: fetch_elapsed,
+                parse: parse_elapsed,
+                store: store_elapsed,
+            }
+            .log_if_interesting();
             found.extend(
                 std::mem::take(&mut saved.found)
                     .into_iter()

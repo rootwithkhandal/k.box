@@ -556,6 +556,11 @@ impl<H: Host> Hub<H> {
         }
         Ok(())
     }
+
+    /// Exports recent MCP agent actions as JSON Lines for external review/archiving.
+    pub fn export_audit_jsonl(&self, agent: Option<i64>, limit: u32) -> Result<String, Refusal> {
+        Ok(self.agents.export_audit_jsonl(agent, limit)?)
+    }
 }
 
 fn check_undo_access(agent: &Agent, steps: &Value) -> Result<(), Refusal> {

@@ -231,4 +231,159 @@ impl AddyClient {
         let _ = self.send(Method::DELETE, &path, None).await?;
         Ok(())
     }
+
+    /// One-tap burner alias generator for sign-up forms using random characters.
+    pub async fn create_burner_alias(
+        &self,
+        domain: &str,
+        site_label: Option<&str>,
+    ) -> Result<Alias, AddyError> {
+        let request = burner_alias_request(domain, site_label)?;
+        self.create_alias(&request).await
+    }
+}
+
+/// Builds a validated random-character burner alias request for one-tap sign-up use.
+pub fn burner_alias_request(domain: &str, site_label: Option<&str>) -> Result<NewAlias, AddyError> {
+    let description = site_label.and_then(|raw| {
+        let clean: String = raw
+            .trim()
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(180)
+            .collect();
+        (!clean.is_empty()).then(|| format!("burner: {clean}"))
+    });
+    let new = NewAlias {
+        domain: domain.trim().to_owned(),
+        description,
+        format: Some(AliasFormat::RandomCharacters),
+        local_part: None,
+    };
+    validate_new_alias(&new)?;
+    Ok(new)
+}
+
+/// Saved counter snapshot for one canary alias.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CanaryBaseline {
+    pub alias_id: String,
+    pub email: String,
+    pub expected_forwarded: u64,
+    pub expected_blocked: u64,
+    /// Alert when forwarded or blocked volume increases by at least this delta.
+    pub alert_delta: u64,
+}
+
+/// Raised when a canary alias receives unexpected mail or spam volume.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CanaryAlert {
+    pub alias_id: String,
+    pub email: String,
+    pub forwarded_delta: u64,
+    pub blocked_delta: u64,
+}
+
+/// Compares live Addy.io aliases against configured canary baselines to detect leaked addresses.
+#[derive(Debug, Default, Clone, Serialize, Deserialize)]
+pub struct CanaryMonitor {
+    baselines: Vec<CanaryBaseline>,
+}
+
+impl CanaryMonitor {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Registers or replaces a canary baseline for `alias`.
+    pub fn watch(&mut self, alias: &Alias, alert_delta: u64) {
+        let threshold = alert_delta.max(1);
+        self.baselines.retain(|b| b.alias_id != alias.id);
+        self.baselines.push(CanaryBaseline {
+            alias_id: alias.id.clone(),
+            email: alias.email.clone(),
+            expected_forwarded: alias.emails_forwarded,
+            expected_blocked: alias.emails_blocked,
+            alert_delta: threshold,
+        });
+    }
+
+    /// Returns alerts for every watched canary whose forwarded or blocked count jumped above its
+    /// threshold since baseline registration (or last `acknowledge`).
+    pub fn check(&self, aliases: &[Alias]) -> Vec<CanaryAlert> {
+        let mut alerts = Vec::new();
+        for baseline in &self.baselines {
+            let Some(alias) = aliases.iter().find(|a| a.id == baseline.alias_id) else {
+                continue;
+            };
+            let forwarded_delta = alias
+                .emails_forwarded
+                .saturating_sub(baseline.expected_forwarded);
+            let blocked_delta = alias
+                .emails_blocked
+                .saturating_sub(baseline.expected_blocked);
+            if forwarded_delta >= baseline.alert_delta || blocked_delta >= baseline.alert_delta {
+                alerts.push(CanaryAlert {
+                    alias_id: baseline.alias_id.clone(),
+                    email: alias.email.clone(),
+                    forwarded_delta,
+                    blocked_delta,
+                });
+            }
+        }
+        alerts
+    }
+
+    /// Advances the baseline for one alias after the user acknowledges an alert.
+    pub fn acknowledge(&mut self, alias: &Alias) {
+        if let Some(baseline) = self.baselines.iter_mut().find(|b| b.alias_id == alias.id) {
+            baseline.expected_forwarded = alias.emails_forwarded;
+            baseline.expected_blocked = alias.emails_blocked;
+        }
+    }
+
+    pub fn baselines(&self) -> &[CanaryBaseline] {
+        &self.baselines
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn builds_validated_burner_alias_request() {
+        let req = burner_alias_request("alias.example.com", Some("example-signup\r\n")).unwrap();
+        assert_eq!(req.format, Some(AliasFormat::RandomCharacters));
+        assert_eq!(req.description.as_deref(), Some("burner: example-signup"));
+        assert!(burner_alias_request("bad domain/path", None).is_err());
+    }
+
+    #[test]
+    fn canary_monitor_flags_unexpected_volume_and_acknowledges() {
+        let initial = Alias {
+            id: "canary-1".into(),
+            email: "canary@alias.example.com".into(),
+            description: Some("vendor-a".into()),
+            active: true,
+            emails_forwarded: 1,
+            emails_blocked: 0,
+        };
+        let mut monitor = CanaryMonitor::new();
+        monitor.watch(&initial, 2);
+        assert!(monitor.check(&[initial.clone()]).is_empty());
+
+        let leaked = Alias {
+            emails_forwarded: 4,
+            emails_blocked: 1,
+            ..initial.clone()
+        };
+        let alerts = monitor.check(&[leaked.clone()]);
+        assert_eq!(alerts.len(), 1);
+        assert_eq!(alerts[0].forwarded_delta, 3);
+        assert_eq!(alerts[0].blocked_delta, 1);
+
+        monitor.acknowledge(&leaked);
+        assert!(monitor.check(&[leaked]).is_empty());
+    }
 }

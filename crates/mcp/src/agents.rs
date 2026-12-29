@@ -453,6 +453,57 @@ impl Agents {
             .map_err(db)
     }
 
+    /// Exports agent audit activity as JSON Lines (`id`, `agent_id`, `agent_name`, `at`, `icon`,
+    /// `text`, `accounts`, `reads`, `undone`). Pass `None` to export all agents.
+    pub fn export_audit_jsonl(&self, agent: Option<i64>, limit: u32) -> Result<String> {
+        let conn = self.conn();
+        let since = now_ms() - ACTIVITY_DAYS * DAY_MS;
+        let sql = match agent {
+            Some(_) => {
+                "SELECT act.id, act.agent, ag.name, act.at, act.icon, act.text, act.accounts, act.reads, act.undone
+                 FROM activity act
+                 JOIN agents ag ON ag.id = act.agent
+                 WHERE act.agent = ? AND act.at >= ?
+                 ORDER BY act.at DESC, act.id DESC LIMIT ?"
+            }
+            None => {
+                "SELECT act.id, act.agent, ag.name, act.at, act.icon, act.text, act.accounts, act.reads, act.undone
+                 FROM activity act
+                 JOIN agents ag ON ag.id = act.agent
+                 WHERE act.at >= ?
+                 ORDER BY act.at DESC, act.id DESC LIMIT ?"
+            }
+        };
+        let mut query = conn.prepare_cached(sql).map_err(db)?;
+        let row_to_json = |r: &rusqlite::Row<'_>| -> rusqlite::Result<String> {
+            let line = serde_json::json!({
+                "id": r.get::<_, i64>(0)?,
+                "agent_id": r.get::<_, i64>(1)?,
+                "agent_name": r.get::<_, String>(2)?,
+                "at": r.get::<_, i64>(3)?,
+                "icon": r.get::<_, String>(4)?,
+                "text": r.get::<_, String>(5)?,
+                "accounts": r.get::<_, String>(6)?,
+                "reads": r.get::<_, i64>(7)?,
+                "undone": r.get::<_, bool>(8)?,
+            });
+            Ok(line.to_string())
+        };
+        let lines: Vec<String> = match agent {
+            Some(id) => query
+                .query_map(params![id, since, limit], row_to_json)
+                .map_err(db)?
+                .collect::<rusqlite::Result<_>>()
+                .map_err(db)?,
+            None => query
+                .query_map(params![since, limit], row_to_json)
+                .map_err(db)?
+                .collect::<rusqlite::Result<_>>()
+                .map_err(db)?,
+        };
+        Ok(lines.join("\n"))
+    }
+
     /// The undo of a line, once: the line is marked undone in the same step, so two Undo
     /// clicks (or the Agent and the person) never undo twice. `agent`: only that Agent's lines.
     pub fn take_undo(&self, activity: i64, agent: Option<i64>) -> Result<serde_json::Value> {
@@ -675,5 +726,47 @@ mod tests {
         let access = agents.agent(agent.id).unwrap().access;
         assert!(access.allows(AccountId(2), Action::Read));
         assert!(!access.allows(AccountId(1), Action::Read));
+    }
+
+    #[test]
+    fn exports_audit_log_as_jsonl() {
+        let agents = Agents::in_memory().unwrap();
+        let (a, _) = agents.add("Reviewer", Kind::Other, &Access::new(&columns())).unwrap();
+        let (b, _) = agents.add("Writer", Kind::Other, &Access::new(&columns())).unwrap();
+        agents
+            .log(
+                a.id,
+                Entry {
+                    icon: "mail",
+                    text: "Read Inbox".into(),
+                    accounts: "Work".into(),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        agents
+            .log(
+                b.id,
+                Entry {
+                    icon: "pencil",
+                    text: "Created draft".into(),
+                    accounts: "Personal".into(),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+
+        let all = agents.export_audit_jsonl(None, 50).unwrap();
+        let lines: Vec<serde_json::Value> = all
+            .lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect();
+        assert_eq!(lines.len(), 2);
+
+        let only_a = agents.export_audit_jsonl(Some(a.id), 50).unwrap();
+        let parsed: serde_json::Value = serde_json::from_str(&only_a).unwrap();
+        assert_eq!(parsed["agent_name"], "Reviewer");
+        assert_eq!(parsed["text"], "Read Inbox");
+        assert_eq!(parsed["accounts"], "Work");
     }
 }

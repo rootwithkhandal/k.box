@@ -53,6 +53,7 @@ mod outcomes;
 pub use outcomes::{OutboxEnd, OutboxOutcome, SyncedCopy};
 mod previews;
 pub use previews::OutboxPreview;
+pub mod profiler;
 mod queue;
 mod scheduled;
 pub use queue::VERSION as QUEUE_SCHEMA_VERSION;
