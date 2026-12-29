@@ -1032,6 +1032,7 @@ mod tests {
         path
     }
 
+    #[cfg(unix)]
     fn fake_env(root: &Path, bin: &Path, log: &Path) -> Env {
         Env::with_search_path(root.join("work"), vec![bin.to_path_buf()])
             .set_var("FAKE_LOG", log.as_os_str())
@@ -1058,6 +1059,7 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     async fn collect_events(mut run: Run) -> Vec<Event> {
         let mut out = Vec::new();
         while let Some(ev) = run.next().await {

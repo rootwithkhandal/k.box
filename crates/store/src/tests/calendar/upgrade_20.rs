@@ -69,6 +69,7 @@ fn queue(conn: &Connection) -> Vec<(i64, String, String, String)> {
 }
 
 /// The queue as schema 19 keeps it: `(id, uid, etag)`, and whether it has `recurrence_id`.
+#[cfg(unix)]
 fn old_queue(conn: &Connection) -> (Vec<(i64, String, String)>, bool) {
     let rows = conn
         .prepare("SELECT id, uid, etag FROM calendar_actions ORDER BY id")

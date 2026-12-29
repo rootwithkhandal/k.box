@@ -378,21 +378,14 @@ impl qobject::AttachmentFiles {
     }
 
     fn launch(&self, file: &QUrl, ask: bool) {
-        let blocked = file
-            .to_local_file()
-            .and_then(|p| {
-                PathBuf::from(p.to_string())
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .map(str::to_owned)
-            })
-            .is_some_and(|name| {
-                runs_code(&name)
-                    || name.contains(':')
-                    || name.ends_with('.')
-                    || name.ends_with(' ')
-            });
-        if blocked {
+        let Some(name) = file.to_local_file().and_then(|p| {
+            PathBuf::from(p.to_string())
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+        }) else {
+            return;
+        };
+        if blocked_launch_name(&name) {
             log::warn!("refused to launch executable or unsafe attachment directly");
             return;
         }
@@ -947,6 +940,10 @@ pub fn runs_code(name: &str) -> bool {
         .is_some_and(|(_, ext)| PROGRAMS.contains(&ext))
 }
 
+fn blocked_launch_name(name: &str) -> bool {
+    runs_code(name) || name.contains(':') || name.ends_with('.') || name.ends_with(' ')
+}
+
 /// Why a fetch failed, for the previewer's states (S3–S6), and when a busy server takes it again.
 fn reason(e: &Error) -> (&'static str, f64) {
     match e {
@@ -1076,6 +1073,16 @@ mod tests {
             "a.shx",
         ] {
             assert!(!runs_code(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn blocked_launch_name_catches_unsafe_names() {
+        for name in ["app.exe", "note.txt:stream", "doc.pdf.", "doc.pdf ", "x.BAT"] {
+            assert!(blocked_launch_name(name), "{name}");
+        }
+        for name in ["itinerary.pdf", "photo.png", "README"] {
+            assert!(!blocked_launch_name(name), "{name}");
         }
     }
 

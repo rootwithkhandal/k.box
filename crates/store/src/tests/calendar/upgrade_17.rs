@@ -39,6 +39,7 @@ fn calendars(store: &SqliteStore) -> Vec<(i64, String, Option<String>, Option<Ca
         .collect()
 }
 
+#[cfg(unix)]
 fn columns(conn: &Connection) -> Vec<String> {
     conn.prepare("SELECT name FROM pragma_table_info('calendars')")
         .unwrap()

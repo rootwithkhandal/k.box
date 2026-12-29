@@ -2,9 +2,11 @@
 //! (`imap`, `smtp`, `user`, `auth`, `google_calendar`) go. Every value they held is in the typed
 //! columns of step 16; nothing else changes. The checks read the columns at schema 18, and the
 //! records after step 19 (`accounts_19`), as the app reads them.
+#[cfg(unix)]
+use super::accounts_16::d2_grants;
 use super::accounts_16::{
-    GMAIL, GOOGLE_IMAP, IMAP, counts, d2_grants, d2_records, grants, mail_rows, old_columns,
-    schema, three_accounts,
+    GMAIL, GOOGLE_IMAP, IMAP, counts, d2_records, grants, mail_rows, old_columns, schema,
+    three_accounts,
 };
 use super::*;
 use kbox_core::contract::model::{
