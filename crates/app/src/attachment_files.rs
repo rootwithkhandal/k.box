@@ -378,15 +378,26 @@ impl qobject::AttachmentFiles {
     }
 
     fn launch(&self, file: &QUrl, ask: bool) {
+        let blocked = file
+            .to_local_file()
+            .and_then(|p| {
+                PathBuf::from(p.to_string())
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .map(str::to_owned)
+            })
+            .is_some_and(|name| {
+                runs_code(&name)
+                    || name.contains(':')
+                    || name.ends_with('.')
+                    || name.ends_with(' ')
+            });
+        if blocked {
+            log::warn!("refused to launch executable or unsafe attachment directly");
+            return;
+        }
         self.portal(file, false, move |path| async move {
-            let must_ask = ask
-                || path.file_name().and_then(|n| n.to_str()).is_some_and(|name| {
-                    runs_code(name)
-                        || name.contains(':')
-                        || name.ends_with('.')
-                        || name.ends_with(' ')
-                });
-            kbox_desktop::open::open_file(&path, must_ask).await
+            kbox_desktop::open::open_file(&path, ask).await
         });
     }
 

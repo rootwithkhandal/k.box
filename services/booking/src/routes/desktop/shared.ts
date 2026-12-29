@@ -4,6 +4,7 @@ import type { HostRow } from "../../db.ts";
 import type { Env } from "../../env.ts";
 import { HttpError, unauthorized } from "../../http.ts";
 import { sha256Hex } from "../../ids.ts";
+import { clientIp, pageLimit } from "../../ratelimit.ts";
 import type { Route } from "../../router.ts";
 
 export type Authed = (r: Route, host: HostRow) => Promise<Response>;
@@ -12,6 +13,7 @@ const API_KEY = /^hb_[A-Za-z0-9_-]{43}$/;
 
 export function auth(handler: Authed) {
   return async (r: Route) => {
+    await pageLimit(r.env, "auth", clientIp(r.req), r.now);
     const m = /^Bearer (\S+)$/.exec(r.req.headers.get("authorization") ?? "");
     if (!m || !API_KEY.test(m[1])) throw unauthorized();
     const host = await r.env.DB.prepare("SELECT * FROM hosts WHERE api_key_hash = ?").bind(await sha256Hex(m[1])).first<HostRow>();

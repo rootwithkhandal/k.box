@@ -106,6 +106,19 @@ test("uploads fail closed when UPLOAD_SIGNING_SECRET is unset without ALLOW_UNSI
   assert.deepEqual(await r.json(), { error: "upload_auth_unconfigured" });
 });
 
+test("ALLOW_UNSIGNED_KEYS is refused in production", async () => {
+  const b = bucket();
+  const prodEnv = {
+    IMAGES: b as unknown as R2Bucket,
+    PUBLIC_URL: "https://r2.example.com",
+    ENV: "production",
+    ALLOW_UNSIGNED_KEYS: "true",
+  } as Env;
+  const r = await worker.fetch(post(png(8, 8)), prodEnv);
+  assert.equal(r.status, 503);
+  assert.deepEqual(await r.json(), { error: "upload_auth_unconfigured" });
+});
+
 test("uploads need a key of the right shape", async () => {
   const { env: e } = env();
   for (const k of ["", "hbi_short", "abc_" + "A".repeat(43), "hbi_" + "A".repeat(42) + "!"]) {

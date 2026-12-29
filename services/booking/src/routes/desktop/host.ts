@@ -124,7 +124,7 @@ export async function patchHost(r: Route, host: HostRow): Promise<Response> {
   if (p.welcome !== undefined) columns.push(["welcome", p.welcome]);
   if (p.avatarUrl !== undefined) columns.push(["avatar_url", p.avatarUrl]);
   if (p.timezone !== undefined) columns.push(["timezone", p.timezone]);
-  if (p.email !== undefined) columns.push(["email", p.email]);
+  if (p.email !== undefined) columns.push(["email", p.email.toLowerCase()]);
   if (p.brandColor !== undefined) columns.push(["brand_color", p.brandColor]);
   if (p.notifyEmail !== undefined) columns.push(["notify_email", p.notifyEmail ? 1 : 0]);
   if (columns.length) {
@@ -140,7 +140,12 @@ export async function patchHost(r: Route, host: HostRow): Promise<Response> {
       }
       await r.env.DB.batch(statements);
     } catch (e) {
-      if (isUnique(e) && p.slug) throw slugTaken(r.env, p.slug);
+      if (isUnique(e)) {
+        if (p.email && (String(e).includes("hosts_email_unique") || String(e).includes("email"))) {
+          throw new HttpError(409, "email_taken", "An account with this email already exists.", "email");
+        }
+        if (p.slug) throw slugTaken(r.env, p.slug);
+      }
       throw e;
     }
   }

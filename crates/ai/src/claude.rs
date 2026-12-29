@@ -123,7 +123,8 @@ pub(crate) fn args(task: &Task, schema: &str, strict_mcp: bool) -> Vec<OsString>
         disallowed.push("mcp__*");
     }
     if task.workspace.is_some() {
-        disallowed.extend(["Agent", "Task", "NotebookEdit"]);
+        // Without an OS-enforced sandbox, never let Claude run arbitrary shell commands.
+        disallowed.extend(["Agent", "Task", "NotebookEdit", "Bash"]);
     }
     if !disallowed.is_empty() {
         args.extend(["--disallowedTools".into(), disallowed.join(",")]);
@@ -591,6 +592,8 @@ mod tests {
         assert!(!args.iter().any(|a| a == "--tools"), "the tools stay on");
         let mode = args.iter().position(|a| a == "--permission-mode").unwrap();
         assert_eq!(args[mode + 1], "acceptEdits");
+        let disallowed = args.iter().position(|a| a == "--disallowedTools").unwrap();
+        assert!(args[disallowed + 1].split(',').any(|t| t == "Bash"));
         assert!(args.iter().any(|a| a == "--strict-mcp-config"));
         assert!(!args.iter().any(|a| a.contains("PRIVATE")));
     }

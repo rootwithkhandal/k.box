@@ -18,5 +18,5 @@
     { "name": "READ_LIMIT", "namespace_id": "2003", "simple": { "limit": 120, "period": 60 } }
   ],
 
-  "vars": { "PUBLIC_URL": "https://r2.k.box" }
+  "vars": { "ENV": "production", "PUBLIC_URL": "https://r2.k.box" }
 }

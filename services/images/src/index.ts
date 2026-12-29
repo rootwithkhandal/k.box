@@ -14,6 +14,8 @@ export interface Env {
   READ_LIMIT?: RateLimit;
   /** Optional HMAC secret for server-issued upload tokens (`hbi_<id>.<hex-sig>`). */
   UPLOAD_SIGNING_SECRET?: string;
+  /** Deployment environment name; unsigned keys are refused when set to `"production"`. */
+  ENV?: string;
   /** Dev/test opt-in only: allow unsigned `hbi_<43 chars>` bearer tokens. */
   ALLOW_UNSIGNED_KEYS?: string;
   PUBLIC_URL: string;
@@ -80,7 +82,7 @@ async function upload(req: Request, env: Env): Promise<Response> {
   let key: string | null = null;
   if (env.UPLOAD_SIGNING_SECRET) {
     key = await verifySignedToken(auth, env.UPLOAD_SIGNING_SECRET);
-  } else if (env.ALLOW_UNSIGNED_KEYS === "true") {
+  } else if (env.ALLOW_UNSIGNED_KEYS === "true" && env.ENV !== "production") {
     const m = /^Bearer (hbi_[A-Za-z0-9_-]{43})$/.exec(auth);
     key = m ? m[1] : null;
   } else {

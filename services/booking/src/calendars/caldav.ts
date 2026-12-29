@@ -130,7 +130,11 @@ export function caldavClient(secret: CaldavSecret, opts: { zone: string; self: s
 
   async function busyOne(href: string, r: Interval): Promise<Busy[]> {
     const fb = await request("REPORT", href, `<?xml version="1.0" encoding="utf-8"?><c:free-busy-query ${DAV_NS}><c:time-range ${range(r)}/></c:free-busy-query>`, { depth: "1" });
-    if (fb.status === 200 && (fb.headers.get("content-type") ?? "").includes("text/calendar")) return busyFromFreeBusy(await fb.text(), r);
+    if (fb.status === 200 && (fb.headers.get("content-type") ?? "").includes("text/calendar")) {
+      const bytes = await readBounded(fb.body, 2 * 1024 * 1024);
+      if (bytes === null) throw new CalendarError("rejected", "The calendar server response was too large.");
+      return busyFromFreeBusy(new TextDecoder("utf-8").decode(bytes), r);
+    }
     await fb.body?.cancel();
     // Servers without free-busy-query: list the events and read them.
     const query = `<?xml version="1.0" encoding="utf-8"?><c:calendar-query ${DAV_NS}><d:prop><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range ${range(r)}/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>`;
