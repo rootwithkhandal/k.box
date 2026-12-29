@@ -113,12 +113,14 @@ export async function getBooking(r: Route, host: HostRow): Promise<Response> {
 }
 
 export async function cancelBooking(r: Route, host: HostRow): Promise<Response> {
+  await pageLimit(r.env, "cancel", `${host.id}:${clientIp(r.req)}`, r.now);
   const id = pathParam(r.params.id, ID);
   await locked(r, host.id, { op: "cancel", bookingId: id, reason: v.message(await readJson(r.req)), by: "host" });
   return hostBooking(r, host, id);
 }
 
 export async function rescheduleBooking(r: Route, host: HostRow): Promise<Response> {
+  await pageLimit(r.env, "reschedule", `${host.id}:${clientIp(r.req)}`, r.now);
   const id = pathParam(r.params.id, ID);
   const start = v.instant((await readJson(r.req)).start, "start");
   await locked(r, host.id, { op: "reschedule", bookingId: id, start, timezone: null, by: "host" });
@@ -144,6 +146,7 @@ export async function askReschedule(r: Route, host: HostRow): Promise<Response> 
 }
 
 export async function approveBooking(r: Route, host: HostRow): Promise<Response> {
+  await pageLimit(r.env, "approve", `${host.id}:${clientIp(r.req)}`, r.now);
   const id = pathParam(r.params.id, ID);
   await readJson(r.req);
   await locked(r, host.id, { op: "approve", bookingId: id });
@@ -151,12 +154,14 @@ export async function approveBooking(r: Route, host: HostRow): Promise<Response>
 }
 
 export async function declineBooking(r: Route, host: HostRow): Promise<Response> {
+  await pageLimit(r.env, "decline", `${host.id}:${clientIp(r.req)}`, r.now);
   const id = pathParam(r.params.id, ID);
   await locked(r, host.id, { op: "decline", bookingId: id, message: v.message(await readJson(r.req)) });
   return hostBooking(r, host, id);
 }
 
 export async function patchBooking(r: Route, host: HostRow): Promise<Response> {
+  await pageLimit(r.env, "patch-booking", `${host.id}:${clientIp(r.req)}`, r.now);
   const id = pathParam(r.params.id, ID);
   const body = await readJson(r.req);
   const sets: [string, unknown][] = [];

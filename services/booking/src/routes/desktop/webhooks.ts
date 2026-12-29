@@ -73,6 +73,7 @@ export async function putWebhook(r: Route, host: HostRow): Promise<Response> {
 }
 
 export async function deleteWebhook(r: Route, host: HostRow): Promise<Response> {
+  await pageLimit(r.env, "webhook-del", `${host.id}:${clientIp(r.req)}`, r.now);
   await r.env.DB.prepare("DELETE FROM webhooks WHERE host_id = ? AND id = ?").bind(host.id, pathParam(r.params.id, ID)).run();
   return noContent();
 }

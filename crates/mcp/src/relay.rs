@@ -1,4 +1,4 @@
-//! `kbox mcp --key <key>`: the command an agent runs. It speaks MCP on its standard input and
+//! `kbox mcp`: the command an agent runs (key in `KBOX_MCP_KEY`). It speaks MCP on its standard input and
 //! output and relays both ways to the running k.box's agent socket. When no k.box runs,
 //! it starts one in the background and waits for it. The key goes only to the socket: never to
 //! a log or an error text.
@@ -21,25 +21,16 @@ use crate::server::{BAD_KEY, HELLO, OFF, OK, SOCKET};
 /// How long the relay waits for a k.box it started.
 const START_WAIT: Duration = Duration::from_secs(60);
 
-/// The key from `KBOX_MCP_KEY`, else `mcp --key <key>` (or `--key=<key>`) in arguments.
-pub fn key_argument(args: &[String]) -> Option<String> {
-    if let Ok(key) = std::env::var("KBOX_MCP_KEY")
-        && !key.trim().is_empty()
-    {
-        return Some(key);
-    }
-    let mut args = args.iter();
-    while let Some(arg) = args.next() {
-        if arg == "--key" {
-            eprintln!("kbox mcp: warning: --key exposes the secret in process listings; use KBOX_MCP_KEY instead.");
-            return args.next().cloned();
-        }
-        if let Some(key) = arg.strip_prefix("--key=") {
-            eprintln!("kbox mcp: warning: --key exposes the secret in process listings; use KBOX_MCP_KEY instead.");
-            return Some(key.to_owned());
-        }
-    }
-    None
+/// The key from `KBOX_MCP_KEY` (CLI `--key` is rejected so secrets never sit in process listings).
+pub fn key_argument(_args: &[String]) -> Option<String> {
+    key_from_env(std::env::var("KBOX_MCP_KEY").ok().as_deref())
+}
+
+fn key_from_env(value: Option<&str>) -> Option<String> {
+    value
+        .map(str::trim)
+        .filter(|key| !key.is_empty())
+        .map(str::to_owned)
 }
 
 /// Runs the relay; the exit code. `start`: the command that starts k.box in the background.
@@ -421,17 +412,11 @@ mod tests {
     }
 
     #[test]
-    fn the_key_comes_from_either_spelling() {
-        let args = |list: &[&str]| list.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        assert_eq!(
-            key_argument(&args(&["mcp", "--key", "hbk_a"])),
-            Some("hbk_a".into())
-        );
-        assert_eq!(
-            key_argument(&args(&["mcp", "--key=hbk_b"])),
-            Some("hbk_b".into())
-        );
-        assert_eq!(key_argument(&args(&["mcp"])), None);
+    fn key_comes_only_from_env_not_argv() {
+        assert_eq!(key_from_env(Some("hbk_a")), Some("hbk_a".into()));
+        assert_eq!(key_from_env(Some("  hbk_b  ")), Some("hbk_b".into()));
+        assert_eq!(key_from_env(Some("   ")), None);
+        assert_eq!(key_from_env(None), None);
     }
 
     #[tokio::test]
