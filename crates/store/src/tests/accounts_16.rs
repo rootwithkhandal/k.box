@@ -538,9 +538,12 @@ fn a_schema_13_store_upgrades_with_every_account_secret_and_row() {
     }
 }
 
+#[cfg(unix)]
 const KILL_DB: &str = "KBOX_TEST_UPGRADE_16_DB";
+#[cfg(unix)]
 const KILL_AT: &str = "KBOX_TEST_UPGRADE_16_CUT";
 
+#[cfg(unix)]
 #[test]
 fn a_killed_step_16_keeps_schema_15_and_the_next_start_upgrades() {
     if let (Ok(path), Ok(cut)) = (std::env::var(KILL_DB), std::env::var(KILL_AT)) {

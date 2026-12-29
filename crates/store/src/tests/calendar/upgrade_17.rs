@@ -155,10 +155,12 @@ fn a_pick_stays_when_the_server_list_changes() {
     ));
 }
 
+#[cfg(unix)]
 const KILL_DB: &str = "KBOX_TEST_UPGRADE_17_DB";
 
 /// The app is killed while it upgrades (from 16, and from 15 with step 16 in the same
 /// transaction): the store keeps its old schema and every calendar, and the next start upgrades.
+#[cfg(unix)]
 #[test]
 fn a_killed_step_17_keeps_the_old_schema_and_the_next_start_upgrades() {
     if let Ok(path) = std::env::var(KILL_DB) {

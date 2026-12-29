@@ -318,10 +318,7 @@ fn command_text(kind: &str, executable: &str, key: &str) -> String {
         "claude" => {
             format!("{kind} mcp add -e KBOX_MCP_KEY={key} k.box -- {quoted} mcp")
         }
-        "codex" | "opencode" | "agy" => {
-            format!("KBOX_MCP_KEY={key} {kind} mcp add k.box -- {quoted} mcp")
-        }
-        // Pass the key via env so it stays out of process argv listings.
+        // Pass the key via env inside JSON config so it works on Windows and stays out of argv.
         _ => {
             let text = |s: &str| serde_json::to_string(s).unwrap_or_default();
             format!(
@@ -343,36 +340,21 @@ mod tests {
             command_text("claude", "/usr/bin/kbox", "hbk_a"),
             "claude mcp add -e KBOX_MCP_KEY=hbk_a k.box -- /usr/bin/kbox mcp"
         );
-        assert_eq!(
-            command_text(
-                "codex",
-                "/Applications/KBox.app/Contents/MacOS/kbox",
+        for kind in ["codex", "opencode", "agy", "other"] {
+            let cfg = command_text(kind, "/usr/bin/kbox", "hbk_a");
+            let json: serde_json::Value = serde_json::from_str(&cfg).unwrap();
+            assert_eq!(
+                json["mcpServers"]["k.box"]["args"],
+                serde_json::json!(["mcp"])
+            );
+            assert_eq!(
+                json["mcpServers"]["k.box"]["env"]["KBOX_MCP_KEY"],
                 "hbk_a"
-            ),
-            "KBOX_MCP_KEY=hbk_a codex mcp add k.box -- /Applications/KBox.app/Contents/MacOS/kbox mcp"
-        );
-        assert_eq!(
-            command_text("opencode", "/usr/bin/kbox", "hbk_a"),
-            "KBOX_MCP_KEY=hbk_a opencode mcp add k.box -- /usr/bin/kbox mcp"
-        );
-        assert_eq!(
-            command_text("agy", "/usr/bin/kbox", "hbk_a"),
-            "KBOX_MCP_KEY=hbk_a agy mcp add k.box -- /usr/bin/kbox mcp"
-        );
+            );
+        }
         assert_eq!(
             command_text("claude", "/home/me/Apps/KBox x86_64.AppImage", "hbk_a"),
             "claude mcp add -e KBOX_MCP_KEY=hbk_a k.box -- '/home/me/Apps/KBox x86_64.AppImage' mcp"
-        );
-        let other = command_text("other", "/usr/bin/kbox", "hbk_a");
-        let json: serde_json::Value = serde_json::from_str(&other).unwrap();
-        assert_eq!(json["mcpServers"]["k.box"]["args"], serde_json::json!(["mcp"]));
-        assert_eq!(
-            json["mcpServers"]["k.box"]["env"]["KBOX_MCP_KEY"],
-            "hbk_a"
-        );
-        assert!(
-            other.contains("\"args\": [\"mcp\"]") && other.contains("\"KBOX_MCP_KEY\": \"hbk_a\""),
-            "{other}"
         );
     }
 }

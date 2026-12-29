@@ -647,8 +647,11 @@ mod tests {
         }
 
         let workspace: Value = serde_json::from_str(&profile_settings_json(true)).unwrap();
-        assert!(workspace.get("allowNonWorkspaceAccess").is_none());
-        assert_eq!(workspace["permissions"]["deny"], json!(["mcp(*)"]));
+        assert_eq!(workspace["allowNonWorkspaceAccess"], json!(false));
+        assert_eq!(
+            workspace["permissions"]["deny"],
+            json!(["mcp(*)", "unsandboxed(*)"])
+        );
     }
 
     #[test]
@@ -776,7 +779,8 @@ mod tests {
     fn ensure_profile_settings_writes_atomically_and_fails_without_home() {
         let dir = tempfile::tempdir().unwrap();
         let home = dir.path().as_os_str();
-        ensure_profile_settings(|name| (name == "HOME").then_some(home), false).unwrap();
+        let home_var = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+        ensure_profile_settings(|name| (name == home_var).then_some(home), false).unwrap();
         let path = dir
             .path()
             .join(".gemini/antigravity-cli/kbox-isolated/settings.json");

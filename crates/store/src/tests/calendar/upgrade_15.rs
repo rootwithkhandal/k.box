@@ -238,12 +238,15 @@ fn an_id_that_the_saved_draft_names_is_never_given_again() {
     }
 }
 
+#[cfg(unix)]
 const KILL_DB: &str = "KBOX_TEST_UPGRADE_15_DB";
+#[cfg(unix)]
 const KILL_AT: &str = "KBOX_TEST_UPGRADE_15_CUT";
 
 /// The child dies by SIGKILL inside step 15 (with a page cache of 5 pages, so the copy has
 /// spilled pages to the WAL) or at its commit: the store stays at schema 14 with its tokens,
 /// its staged refresh and its items, and the next start upgrades with every queued action due.
+#[cfg(unix)]
 #[test]
 fn a_killed_schema_15_upgrade_keeps_schema_14_and_the_next_start_upgrades() {
     if let (Ok(path), Ok(cut)) = (std::env::var(KILL_DB), std::env::var(KILL_AT)) {
@@ -284,6 +287,7 @@ fn a_killed_schema_15_upgrade_keeps_schema_14_and_the_next_start_upgrades() {
     }
 }
 
+#[cfg(unix)]
 fn kill_schema_15_upgrade(cut: &str) {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("mail.sqlite");

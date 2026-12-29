@@ -510,11 +510,15 @@ fn action_queued_before_schema_2_is_sent_once_after_it() {
     );
 }
 
+#[cfg(unix)]
 const KILL_DB: &str = "KBOX_TEST_UPGRADE_DB";
+#[cfg(unix)]
 const KILL_AT: &str = "KBOX_TEST_UPGRADE_CUT";
 /// Events in the killed upgrade: enough that SQLite writes pages to the WAL before the commit.
+#[cfg(unix)]
 const KILLED_EVENTS: i64 = 2_000;
 
+#[cfg(unix)]
 #[test]
 fn a_killed_upgrade_keeps_schema_13_and_the_next_start_upgrades() {
     if let (Ok(path), Ok(cut)) = (std::env::var(KILL_DB), std::env::var(KILL_AT)) {

@@ -201,11 +201,14 @@ fn typed_columns_or_null(conn: &Connection) -> Vec<Vec<Option<String>>> {
     .unwrap()
 }
 
+#[cfg(unix)]
 const KILL_DB: &str = "KBOX_TEST_UPGRADE_18_DB";
+#[cfg(unix)]
 const KILL_AT: &str = "KBOX_TEST_UPGRADE_18_CUT";
 
 /// The step killed (SIGKILL) at each write of its one transaction and at the column drop: the store stays at schema
 /// 17 with `provider` and the full settings, and the next start upgrades with nothing lost.
+#[cfg(unix)]
 #[test]
 fn a_killed_step_18_keeps_schema_17_and_the_next_start_upgrades() {
     if let (Ok(path), Ok(cut)) = (std::env::var(KILL_DB), std::env::var(KILL_AT)) {

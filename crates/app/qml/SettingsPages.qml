@@ -1798,7 +1798,11 @@ Item {
         kind: root.agentCommand?.kind ?? "claude"
         command: root.agentCommand ? Agents.command(kind, root.agentCommand.key) : ""
         json: root.agentCommand ? Agents.command("other", root.agentCommand.key) : ""
-        plain: root.agentCommand ? "KBOX_MCP_KEY=" + root.agentCommand.key + " " + Agents.executable + " mcp" : ""
+        plain: root.agentCommand
+            ? (Qt.platform.os === "windows"
+                ? "$env:KBOX_MCP_KEY='" + root.agentCommand.key + "'; " + Agents.executable + " mcp"
+                : "KBOX_MCP_KEY=" + root.agentCommand.key + " " + Agents.executable + " mcp")
+            : ""
         connected: root.agentCommand ? (root.aiAgents.find(a => a.id === root.agentCommand.agent)?.connected ?? false) : false
         onBackClicked: root.closeAi()
         onCloseClicked: root.closeAi()

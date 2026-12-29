@@ -101,11 +101,14 @@ fn a_schema_19_queue_names_each_item_by_key_with_the_objects_revision() {
     assert_eq!(queue(&store.conn), converted());
 }
 
+#[cfg(unix)]
 const KILL_DB: &str = "KBOX_TEST_UPGRADE_20_DB";
+#[cfg(unix)]
 const KILL_AT: &str = "KBOX_TEST_UPGRADE_20_CUT";
 
 /// The step killed (SIGKILL) at each action it rewrites and before its commit: the store stays
 /// at schema 19 with the queue as it was, and the next start upgrades every action.
+#[cfg(unix)]
 #[test]
 fn a_killed_step_20_keeps_schema_19_and_the_next_start_upgrades() {
     if let (Ok(path), Ok(cut)) = (std::env::var(KILL_DB), std::env::var(KILL_AT)) {

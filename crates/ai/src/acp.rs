@@ -1066,6 +1066,7 @@ mod tests {
         out
     }
 
+    #[cfg(unix)]
     #[tokio::test]
     async fn fake_acp_streams_tools_and_sets_model() {
         let tmp = tempfile::tempdir().unwrap();
@@ -1160,6 +1161,7 @@ done
         assert_eq!(blocks[1]["text"], "PRIVATE-PROMPT Lina");
     }
 
+    #[cfg(unix)]
     #[tokio::test]
     async fn fake_acp_enforces_permission_policy_by_workspace() {
         let tmp = tempfile::tempdir().unwrap();
@@ -1237,6 +1239,7 @@ done
         assert!(reply_ws.contains("allow_once"), "{reply_ws}");
     }
 
+    #[cfg(unix)]
     #[tokio::test]
     async fn fake_acp_status_uses_initialize_only_and_models_loads_separately() {
         let tmp = tempfile::tempdir().unwrap();
@@ -1386,6 +1389,7 @@ done
         assert!(st2.models.is_empty());
     }
 
+    #[cfg(unix)]
     #[tokio::test]
     async fn fake_acp_stop_cancels_and_kills_process_group() {
         let tmp = tempfile::tempdir().unwrap();
@@ -1468,6 +1472,7 @@ done
         panic!("grandchild process {child_pid} still alive after stop");
     }
 
+    #[cfg(unix)]
     #[tokio::test]
     async fn fake_acp_caps_oversized_line_and_idle_timeout() {
         let tmp = tempfile::tempdir().unwrap();
@@ -1550,6 +1555,7 @@ done
         assert_eq!(res2, Err(AiError::Timeout { idle: true }));
     }
 
+    #[cfg(unix)]
     #[tokio::test]
     async fn fake_acp_handles_refusal_and_invalid_schema() {
         let tmp = tempfile::tempdir().unwrap();

@@ -161,12 +161,15 @@ fn step_19_stops_on_an_account_without_its_submit_service() {
     }
 }
 
+#[cfg(unix)]
 const KILL_DB: &str = "KBOX_TEST_UPGRADE_19_DB";
+#[cfg(unix)]
 const KILL_AT: &str = "KBOX_TEST_UPGRADE_19_CUT";
 
 /// The step killed (SIGKILL) at each row it writes (two submit services, then three settings)
 /// and before its commit: the store stays at schema 18 with `sent_copy` and the old submit
 /// services, and the next start upgrades with nothing lost.
+#[cfg(unix)]
 #[test]
 fn a_killed_step_19_keeps_schema_18_and_the_next_start_upgrades() {
     if let (Ok(path), Ok(cut)) = (std::env::var(KILL_DB), std::env::var(KILL_AT)) {

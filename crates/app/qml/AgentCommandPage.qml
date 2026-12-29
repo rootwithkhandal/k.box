@@ -23,7 +23,7 @@ SettingsPage {
     // Another agent: show one command in place of the JSON.
     property bool oneCommand: false
 
-    readonly property bool other: kind === "other"
+    readonly property bool other: kind !== "claude"
     readonly property alias copyField: copyField
 
     signal closeClicked()
