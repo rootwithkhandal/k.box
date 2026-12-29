@@ -86,6 +86,14 @@ pub(crate) fn put_in(dir: &Path, url: &str, bytes: &[u8]) {
         file.write_all(bytes)?;
         file.sync_all()?;
         drop(file);
+        if let Ok(meta) = fs::symlink_metadata(&dst)
+            && meta.file_type().is_symlink()
+        {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "refusing to overwrite symlink in remote image cache",
+            ));
+        }
         fs::rename(&tmp, &dst)?;
         Ok(())
     })();

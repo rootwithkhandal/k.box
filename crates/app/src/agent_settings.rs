@@ -319,7 +319,7 @@ fn command_text(kind: &str, executable: &str, key: &str) -> String {
             format!("{kind} mcp add -e KBOX_MCP_KEY={key} k.box -- {quoted} mcp")
         }
         "codex" | "opencode" | "agy" => {
-            format!("{kind} mcp add k.box -- {quoted} mcp --key {key}")
+            format!("KBOX_MCP_KEY={key} {kind} mcp add k.box -- {quoted} mcp")
         }
         // Pass the key via env so it stays out of process argv listings.
         _ => {
@@ -349,15 +349,15 @@ mod tests {
                 "/Applications/KBox.app/Contents/MacOS/kbox",
                 "hbk_a"
             ),
-            "codex mcp add k.box -- /Applications/KBox.app/Contents/MacOS/kbox mcp --key hbk_a"
+            "KBOX_MCP_KEY=hbk_a codex mcp add k.box -- /Applications/KBox.app/Contents/MacOS/kbox mcp"
         );
         assert_eq!(
             command_text("opencode", "/usr/bin/kbox", "hbk_a"),
-            "opencode mcp add k.box -- /usr/bin/kbox mcp --key hbk_a"
+            "KBOX_MCP_KEY=hbk_a opencode mcp add k.box -- /usr/bin/kbox mcp"
         );
         assert_eq!(
             command_text("agy", "/usr/bin/kbox", "hbk_a"),
-            "agy mcp add k.box -- /usr/bin/kbox mcp --key hbk_a"
+            "KBOX_MCP_KEY=hbk_a agy mcp add k.box -- /usr/bin/kbox mcp"
         );
         assert_eq!(
             command_text("claude", "/home/me/Apps/KBox x86_64.AppImage", "hbk_a"),

@@ -14,15 +14,29 @@ const BLOCKED_COMMAND_TOKENS: &[&str] = &[
     ".gnupg",
     ".aws",
     ".kbox",
+    ".config",
     "keychain",
     "credential",
     "appdata",
+    "%userprofile%",
+    "%localappdata%",
+    "%appdata%",
+    "$home",
+    "$env:",
     "/etc/shadow",
     "/etc/passwd",
     "printenv",
     "env:",
     "-enc ",
     "-encodedcommand",
+    "powershell",
+    "pwsh",
+    "cmd /c",
+    "certutil",
+    "invoke-webrequest",
+    "iwr ",
+    "curl ",
+    "wget ",
 ];
 
 fn normalize_lexical(path: &Path) -> PathBuf {
@@ -67,8 +81,13 @@ fn command_allowed(cmd: &str) -> bool {
     if BLOCKED_COMMAND_TOKENS.iter().any(|t| lower.contains(t)) {
         return false;
     }
-    // Disallow relative parent traversals that walk out of the isolated workspace.
-    if trimmed.contains("..\\") || trimmed.contains("../") || trimmed.starts_with("~/") {
+    // Disallow relative parent traversals and shell command substitution.
+    if trimmed.contains("..\\")
+        || trimmed.contains("../")
+        || trimmed.starts_with("~/")
+        || trimmed.contains('`')
+        || trimmed.contains("$(")
+    {
         return false;
     }
     true

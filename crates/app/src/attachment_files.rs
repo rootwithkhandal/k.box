@@ -380,10 +380,12 @@ impl qobject::AttachmentFiles {
     fn launch(&self, file: &QUrl, ask: bool) {
         self.portal(file, false, move |path| async move {
             let must_ask = ask
-                || path
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .is_some_and(runs_code);
+                || path.file_name().and_then(|n| n.to_str()).is_some_and(|name| {
+                    runs_code(name)
+                        || name.contains(':')
+                        || name.ends_with('.')
+                        || name.ends_with(' ')
+                });
             kbox_desktop::open::open_file(&path, must_ask).await
         });
     }

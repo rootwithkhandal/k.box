@@ -8,6 +8,7 @@ import { HttpError, invalid, json, readJson } from "../../http.ts";
 import { newApiKey, randomCode, randomId, randomSlug, sha256Hex } from "../../ids.ts";
 import { clientIp, rateLimit } from "../../ratelimit.ts";
 import type { Route } from "../../router.ts";
+import { checkTurnstile } from "../../turnstile.ts";
 import * as v from "../../validate.ts";
 import { hostUrl, hostView } from "../../views.ts";
 import { locked } from "../common.ts";
@@ -15,7 +16,9 @@ import { isUnique, noContent, slugTaken } from "./shared.ts";
 
 export async function signUp(r: Route): Promise<Response> {
   await rateLimit(r.env, "signup", clientIp(r.req), 3, 3600, r.now);
-  const input = v.hostCreate(await readJson(r.req));
+  const raw = await readJson(r.req);
+  await checkTurnstile(r.env, raw.turnstileToken, clientIp(r.req), new URL(r.req.url).hostname);
+  const input = v.hostCreate(raw);
   await rateLimit(r.env, "signup-email", await sha256Hex(input.email.toLowerCase()), 3, 86400, r.now);
   if (await hostBySlug(r.env.DB, input.slug)) throw slugTaken(r.env, input.slug);
   const existingEmail = await r.env.DB.prepare("SELECT 1 FROM hosts WHERE lower(email) = ?").bind(input.email.toLowerCase()).first();
@@ -69,8 +72,8 @@ const recoveryHash = (email: string, code: string) => sha256Hex(`recovery:${emai
 export async function recover(r: Route): Promise<Response> {
   await rateLimit(r.env, "recover", clientIp(r.req), 5, 3600, r.now);
   const email = v.email((await readJson(r.req)).email, "email").toLowerCase();
-  await rateLimit(r.env, "recover-email", email, 3, 3600, r.now);
-  const host = await r.env.DB.prepare("SELECT * FROM hosts WHERE lower(email) = ? ORDER BY created_at DESC LIMIT 1").bind(email).first<HostRow>();
+  await rateLimit(r.env, "recover-email", await sha256Hex(email), 3, 3600, r.now);
+  const host = await r.env.DB.prepare("SELECT * FROM hosts WHERE lower(email) = ?").bind(email).first<HostRow>();
   if (host) {
     const code = randomCode();
     await r.env.DB.prepare(
@@ -128,9 +131,16 @@ export async function patchHost(r: Route, host: HostRow): Promise<Response> {
   if (p.notifyEmail !== undefined) columns.push(["notify_email", p.notifyEmail ? 1 : 0]);
   if (columns.length) {
     try {
-      await r.env.DB.prepare(`UPDATE hosts SET ${columns.map(([k]) => `${k} = ?`).join(", ")} WHERE id = ?`)
-        .bind(...columns.map(([, x]) => x), host.id)
-        .run();
+      const statements = [
+        r.env.DB.prepare(`UPDATE hosts SET ${columns.map(([k]) => `${k} = ?`).join(", ")} WHERE id = ?`).bind(
+          ...columns.map(([, x]) => x),
+          host.id,
+        ),
+      ];
+      if (p.email !== undefined) {
+        statements.push(r.env.DB.prepare("DELETE FROM recovery WHERE host_id = ?").bind(host.id));
+      }
+      await r.env.DB.batch(statements);
     } catch (e) {
       if (isUnique(e) && p.slug) throw slugTaken(r.env, p.slug);
       throw e;

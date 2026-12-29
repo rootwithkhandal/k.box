@@ -9,6 +9,8 @@ import { errorTracking, type Stack } from "./stack.ts";
 export interface Env {
   POSTHOG_KEY: string;
   POSTHOG_HOST: string;
+  /** Optional override for the GitHub releases feed polled daily. */
+  RELEASES_URL?: string;
   /** Batches for each client address: 30 a minute. */
   IP_LIMIT?: RateLimit;
 }
@@ -16,7 +18,7 @@ export interface Env {
 /** The largest batch, gzipped and unpacked: 100 small events are far smaller. */
 export const MAX_GZIP = 64 * 1024;
 export const MAX_JSON = 512 * 1024;
-const RELEASES = "https://api.github.com/repos/daedlock/hyperbox/releases?per_page=10";
+const DEFAULT_RELEASES = "https://api.github.com/repos/rootwithkhandal/k.box/releases?per_page=10";
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -133,7 +135,7 @@ type Release = { tag_name?: string; draft?: boolean; assets?: { name?: string; d
 
 /** One `release_downloads` event per release file: its count so far. */
 export async function releaseDownloads(env: Env): Promise<void> {
-  const answer = await fetch(RELEASES, {
+  const answer = await fetch(env.RELEASES_URL ?? DEFAULT_RELEASES, {
     headers: { accept: "application/vnd.github+json", "user-agent": "kbox-telemetry" },
     signal: AbortSignal.timeout(10_000),
   });

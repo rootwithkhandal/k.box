@@ -32,7 +32,7 @@ function limiter(max: number) {
 
 function env(extra: Partial<Env> = {}) {
   const b = bucket();
-  return { b, env: { IMAGES: b as unknown as R2Bucket, PUBLIC_URL: "https://r2.example.com", ...extra } as Env };
+  return { b, env: { IMAGES: b as unknown as R2Bucket, PUBLIC_URL: "https://r2.example.com", ALLOW_UNSIGNED_KEYS: "true", ...extra } as Env };
 }
 
 const KEY = "hbi_" + "A".repeat(43);
@@ -96,6 +96,14 @@ test("the type a client declares does not count: an SVG sent as image/png is ref
   const r = await worker.fetch(post(svg), e);
   assert.equal(r.status, 415);
   assert.deepEqual(await r.json(), { error: "bad_image" });
+});
+
+test("uploads fail closed when UPLOAD_SIGNING_SECRET is unset without ALLOW_UNSIGNED_KEYS", async () => {
+  const b = bucket();
+  const prodEnv = { IMAGES: b as unknown as R2Bucket, PUBLIC_URL: "https://r2.example.com" } as Env;
+  const r = await worker.fetch(post(png(8, 8)), prodEnv);
+  assert.equal(r.status, 503);
+  assert.deepEqual(await r.json(), { error: "upload_auth_unconfigured" });
 });
 
 test("uploads need a key of the right shape", async () => {

@@ -235,6 +235,15 @@ impl qobject::Integrations {
             );
             return;
         }
+        const MAX_SECRET_BYTES: usize = 4096;
+        if secret.len() > MAX_SECRET_BYTES {
+            self.as_mut().secret_result(
+                QString::from(id.as_str()),
+                false,
+                QString::from("This secret is too long to save."),
+            );
+            return;
+        }
         if self.busy {
             return;
         }

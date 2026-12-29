@@ -31,9 +31,11 @@ pub fn key_argument(args: &[String]) -> Option<String> {
     let mut args = args.iter();
     while let Some(arg) = args.next() {
         if arg == "--key" {
+            eprintln!("kbox mcp: warning: --key exposes the secret in process listings; use KBOX_MCP_KEY instead.");
             return args.next().cloned();
         }
         if let Some(key) = arg.strip_prefix("--key=") {
+            eprintln!("kbox mcp: warning: --key exposes the secret in process listings; use KBOX_MCP_KEY instead.");
             return Some(key.to_owned());
         }
     }

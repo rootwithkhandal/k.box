@@ -91,6 +91,15 @@ function fill(text: string, vars: Record<string, string>): string {
   return text.replace(/\{(invitee_name|host_name|event_name|event_time|location|manage_link)\}/g, (_, k: string) => vars[k] ?? "");
 }
 
+function isSafeHttpsUrl(raw: string): boolean {
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "https:" && parsed.username === "" && parsed.password === "";
+  } catch {
+    return false;
+  }
+}
+
 /** The place as each side reads it: a phone call names who calls from the reader's side. */
 function placeOf(b: StoredBooking, to: "invitee" | "host", hostName: string): string {
   const l = b.location;
@@ -101,8 +110,9 @@ function placeOf(b: StoredBooking, to: "invitee" | "host", hostName: string): st
   }
   if (b.status === "confirmed" && b.place) {
     const trustedConference =
-      /^https:\/\/(?:meet\.google\.com|meet\.jit\.si)\/[^\s]+$/.test(b.place) ||
-      (l?.kind === "link" && l.value === b.place);
+      isSafeHttpsUrl(b.place) &&
+      (/^https:\/\/(?:meet\.google\.com|meet\.jit\.si)\/[^\s]+$/.test(b.place) ||
+        (l?.kind === "link" && l.value === b.place));
     return trustedConference ? b.place : plain(b.place);
   }
   return l ? locationLabel(l, hostName) : "";
